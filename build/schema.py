@@ -5,7 +5,8 @@
       wrong_notes(4, 正解位置は ""), terms, difficulty(1-3),
       review_status("draft"|"reviewed"), created("YYYY-MM-DD")
   任意: calc_id (tools.calc_checks.CHECKS のキー), calc_args (calc_id の引数 dict),
-        figure (SVG 文字列)
+        figure (SVG 文字列。"<svg" で始まり script / on*= / javascript: / foreignObject 禁止),
+        figure_alt (figure があるとき必須。図の代替テキスト、空でない文字列)
 """
 import re
 
@@ -13,6 +14,12 @@ DOMAINS = {"strategy": "ストラテジ系", "management": "マネジメント�
 IMPORTANCE = ("◎", "○", "△")
 REVIEW_STATUS = ("draft", "reviewed")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_FIGURE_FORBIDDEN = (
+    (re.compile(r"<\s*script", re.I), "<script"),
+    (re.compile(r"[\s\"'/]on\w+\s*=", re.I), "on*= イベントハンドラ属性"),
+    (re.compile(r"javascript\s*:", re.I), "javascript:"),
+    (re.compile(r"<\s*foreignObject", re.I), "<foreignObject"),
+)
 
 TERM_FIELDS = ("id", "name", "name_en", "domain", "category", "importance", "desc", "plain", "related")
 QUESTION_FIELDS = ("id", "domain", "category", "q", "choices", "answer", "explanation",
@@ -85,6 +92,17 @@ def validate_questions(questions, term_ids):
             errors.append(f"問題 {i}: review_status が不正 ({q['review_status']!r})")
         if not (isinstance(q["created"], str) and _DATE.match(q["created"])):
             errors.append(f"問題 {i}: created は YYYY-MM-DD 形式でなければならない")
+        if "figure" in q:
+            fig = q["figure"]
+            if not (isinstance(fig, str) and fig.lstrip().startswith("<svg")):
+                errors.append(f"問題 {i}: figure は <svg で始まる文字列でなければならない")
+            else:
+                for pat, label in _FIGURE_FORBIDDEN:
+                    if pat.search(fig):
+                        errors.append(f"問題 {i}: figure に使用できない記述 {label} が含まれる")
+            alt = q.get("figure_alt")
+            if not (isinstance(alt, str) and alt.strip()):
+                errors.append(f"問題 {i}: figure があるとき figure_alt（空でない文字列）が必要")
         cid = q.get("calc_id")
         if cid is not None:
             if cid not in CHECKS:

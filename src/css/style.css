@@ -175,3 +175,11 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .quiz-choice.is-wrong { border-color: #ef9a9a; }
   .quiz-result.ng { color: #ef9a9a; }
 }
+
+/* 問題演習 */
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 4px; }
+.check input { width: 20px; height: 20px; flex: none; }
+.quiz-prompt:focus { outline: none; }
+.quiz-prompt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.practice-figure { margin: 0 0 16px; color: var(--text); overflow-x: auto; }
+.practice-figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }

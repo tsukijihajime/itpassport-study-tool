@@ -6,7 +6,29 @@ base_convert の契約:
   text を from 進数として解釈し to 進数の文字列(英大文字)へ変換、
   choices のうち strip した値がその結果に等しい要素の index を返す。
   一致する選択肢がなければ ValueError。
+
+数値比較系（以下 4 種）の共通ルール: 選択肢の文字列からカンマを除いた最初の数値
+(例 "1,333個" -> 1333, "95%" -> 95) を取り出し、計算結果と相対/絶対誤差 1e-6 以内で
+一致する選択肢の index を返す。一致なし、または複数一致は ValueError。
+
+availability_series_parallel の契約:
+  calc_args = {"expr": ["series", 0.9, ["parallel", 0.8, 0.8]]}
+  expr は稼働率(数値) か ["series"|"parallel", expr, ...] の入れ子。
+  series は積、parallel は 1 - Π(1 - 稼働率)。結果は 0〜1 の小数。
+
+availability_mtbf の契約:
+  calc_args = {"mtbf": 570, "mttr": 30}   稼働率 = mtbf / (mtbf + mttr) を百分率(%)で比較。
+
+file_size の契約:
+  calc_args = {"width": 800, "height": 600, "bits_per_pixel": 24, "divisor": 1000000}
+  bytes = width * height * bits_per_pixel / 8、結果 = bytes / divisor（単位換算後の数値）。
+
+break_even の契約:
+  calc_args = {"price": 1000, "variable_cost": 600, "fixed_cost": 800000}
+  損益分岐点の販売数量 = fixed_cost / (price - variable_cost)。price <= variable_cost は ValueError。
 """
+import math
+import re
 
 _DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -30,4 +52,64 @@ def base_convert(q):
     raise ValueError(f"変換結果 {result} に一致する選択肢がない")
 
 
-CHECKS = {"base_convert": base_convert}
+_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _match_number(q, value):
+    hits = []
+    for i, c in enumerate(q["choices"]):
+        m = _NUM.search(str(c).replace(",", ""))
+        if m and math.isclose(float(m.group()), value, rel_tol=1e-6, abs_tol=1e-6):
+            hits.append(i)
+    if len(hits) != 1:
+        raise ValueError(f"計算結果 {value} に一致する選択肢が {len(hits)} 個ある（1 個でなければならない）")
+    return hits[0]
+
+
+def _avail(expr):
+    if isinstance(expr, (int, float)) and not isinstance(expr, bool):
+        return float(expr)
+    kind, *parts = expr
+    vals = [_avail(p) for p in parts]
+    if kind == "series":
+        out = 1.0
+        for v in vals:
+            out *= v
+        return out
+    if kind == "parallel":
+        out = 1.0
+        for v in vals:
+            out *= (1.0 - v)
+        return 1.0 - out
+    raise ValueError(f"未知の構成種別 {kind!r}")
+
+
+def availability_series_parallel(q):
+    return _match_number(q, _avail(q["calc_args"]["expr"]))
+
+
+def availability_mtbf(q):
+    a = q["calc_args"]
+    return _match_number(q, a["mtbf"] / (a["mtbf"] + a["mttr"]) * 100)
+
+
+def file_size(q):
+    a = q["calc_args"]
+    return _match_number(q, a["width"] * a["height"] * a["bits_per_pixel"] / 8 / a["divisor"])
+
+
+def break_even(q):
+    a = q["calc_args"]
+    margin = a["price"] - a["variable_cost"]
+    if margin <= 0:
+        raise ValueError("単価が変動費以下では損益分岐点が定まらない")
+    return _match_number(q, a["fixed_cost"] / margin)
+
+
+CHECKS = {
+    "base_convert": base_convert,
+    "availability_series_parallel": availability_series_parallel,
+    "availability_mtbf": availability_mtbf,
+    "file_size": file_size,
+    "break_even": break_even,
+}

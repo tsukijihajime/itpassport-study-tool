@@ -71,6 +71,35 @@ class TestQuestions(unittest.TestCase):
     def test_calc_unknown_id(self):
         self._bad([good_q(calc_id="zzz")])
 
+    def test_figure_ok(self):
+        q = good_q(figure='<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', figure_alt="四角形の図")
+        self.assertEqual([], schema.validate_questions([q], self.ids))
+
+    def test_figure_must_start_with_svg(self):
+        errs = schema.validate_questions([good_q("qF", figure="<div></div>", figure_alt="図")], self.ids)
+        self.assertTrue(any("qF" in e and "figure" in e for e in errs))
+
+    def test_figure_forbidden_content(self):
+        bad = [
+            '<svg><script>alert(1)</script></svg>',
+            '<svg onload="x()"></svg>',
+            '<svg><rect onclick = "x()"/></svg>',
+            '<svg><a href="javascript:x()"></a></svg>',
+            '<svg><foreignObject></foreignObject></svg>',
+            '<svg><SCRIPT>x</SCRIPT></svg>',
+        ]
+        for f in bad:
+            errs = schema.validate_questions([good_q(figure=f, figure_alt="図")], self.ids)
+            self.assertTrue(any("figure" in e for e in errs), f)
+
+    def test_figure_requires_alt(self):
+        for alt in (None, "", "  ", 3):
+            kw = {"figure": "<svg></svg>"}
+            if alt is not None:
+                kw["figure_alt"] = alt
+            errs = schema.validate_questions([good_q(**kw)], self.ids)
+            self.assertTrue(any("figure_alt" in e for e in errs), repr(alt))
+
 
 class TestTerms(unittest.TestCase):
     def test_valid(self):

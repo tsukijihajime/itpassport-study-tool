@@ -63,6 +63,62 @@ def _primer_context(ctx):
     }
 
 
+_PRACTICE_EMPTY = (
+    '<section class="quiz-card" aria-label="問題演習">'
+    '<p class="quiz-score">まだ問題がありません。</p>'
+    '<p>問題は現在準備中です。公開できる状態になり次第、ここから分野別に演習できるようになります。'
+    'それまでは「用語クイズ」で用語を確認してみてください。</p>'
+    '</section>')
+
+_PRACTICE_APP = """<section id="practice-app" class="quiz" aria-label="問題演習">
+  <div id="practice-setup" class="quiz-card">
+    <div class="field-row">
+      <label class="field">分野
+        <select id="practice-domain">
+          <option value="">全分野</option>
+          <option value="strategy">ストラテジ系</option>
+          <option value="management">マネジメント系</option>
+          <option value="technology">テクノロジ系</option>
+        </select>
+      </label>
+      <label class="field">中分類
+        <select id="practice-category"><option value="">すべて</option></select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="practice-unanswered" checked> まだ解いていない問題を先に出す</label>
+    <p id="practice-match" class="muted"></p>
+    <button type="button" id="practice-start" class="quiz-next">開始</button>
+  </div>
+  <div id="practice-status" class="quiz-status" hidden>
+    <span id="practice-progress">-</span>
+    <span>経過時間 <span id="practice-time">00:00</span></span>
+    <span id="practice-accuracy">正答率 -</span>
+  </div>
+  <div id="practice-card" class="quiz-card" hidden>
+    <p class="quiz-label">最も適切なものを選んでください。</p>
+    <p id="practice-stem" class="quiz-prompt" tabindex="-1"></p>
+    <div id="practice-figure" class="practice-figure" hidden></div>
+    <ul id="practice-choices" class="quiz-choices"></ul>
+    <div id="practice-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+  </div>
+  <div id="practice-summary" class="quiz-card" hidden></div>
+</section>
+<noscript><p>問題演習には JavaScript が必要です。</p></noscript>"""
+
+
+def _practice_context(ctx):
+    if not ctx["questions"]:
+        return {"app": _PRACTICE_EMPTY, "page_scripts": ""}
+    return {"app": _PRACTICE_APP,
+            "page_scripts": '<script src="assets/js/practice.js"></script>'}
+
+
+def _practice_data(ctx):
+    used = {t for q in ctx["questions"] for t in q["terms"]}
+    return {"questions": ctx["questions"],
+            "terms": [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]}
+
+
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
     Page("index.html", "トップ", "index.html", title=SITE_TITLE,
@@ -78,6 +134,8 @@ PAGES = [
                                               '<script src="assets/js/termquiz.js"></script>'},
          data=lambda ctx: ctx["terms"],
          is_available=lambda ctx: bool(ctx["terms"])),
+    Page("practice.html", "問題演習", "practice.html",
+         context=_practice_context, data=_practice_data),
 ]
 
 

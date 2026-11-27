@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { recordAnswer, wrongIds, summary } = require('../../src/js/progress.js');
+const { recordAnswer, wrongIds, summary, answeredIds } = require('../../src/js/progress.js');
 
 function memStore() {
   const m = {};
@@ -47,4 +47,12 @@ test('データ構造は answered/wrong で ts を持つ', () => {
 
 test('空の store の summary は全て 0', () => {
   assert.deepStrictEqual(summary(memStore()), { answered: 0, correct: 0, wrong: 0 });
+});
+
+test('answeredIds は回答済み問題 id を返す（正誤問わず）', () => {
+  const s = memStore();
+  assert.deepStrictEqual(answeredIds(s), []);
+  recordAnswer(s, 'q1', true);
+  recordAnswer(s, 'q2', false);
+  assert.deepStrictEqual(answeredIds(s).sort(), ['q1', 'q2']);
 });

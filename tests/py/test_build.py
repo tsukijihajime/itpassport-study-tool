@@ -16,7 +16,7 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html"):
+    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html", "practice.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
     (root / "data" / "primer").mkdir(parents=True)
@@ -100,6 +100,37 @@ class BuildSiteTest(unittest.TestCase):
         nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertIn("用語クイズ", nav)
         self.assertLess(nav.index("用語集"), nav.index("用語クイズ"))
+
+    def test_問題が0件でも問題演習を生成し空メッセージを出す(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        page = (root / "practice.html").read_text(encoding="utf-8")
+        self.assertIn("まだ問題がありません。", page)
+        self.assertNotIn("practice.js", page)
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertIn("問題演習", nav)
+
+    def test_問題があれば演習UIと問題と関連用語名を埋め込む(self):
+        term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+        other = dict(term, id="t002", name="使われない用語")
+        q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
+             "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
+             "wrong_notes": ["x", "", "y", "z"], "terms": ["t001"], "difficulty": 1,
+             "review_status": "draft", "created": "2026-11-27"}
+        root = make_root(self.tmp, terms=[term, other])
+        (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)  # draft は公開ビルドで除外
+        self.assertIn("まだ問題がありません。", (root / "practice.html").read_text(encoding="utf-8"))
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        page = (root / "practice.html").read_text(encoding="utf-8")
+        self.assertIn('id="practice-app"', page)
+        self.assertIn("assets/js/practice.js", page)
+        self.assertIn("問題文", page)
+        self.assertIn("CPU", page)
+        self.assertNotIn("使われない用語", page)
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertLess(nav.index("用語クイズ"), nav.index("問題演習"))
 
     def test_用語がなければ用語クイズは生成しない(self):
         root = make_root(self.tmp)

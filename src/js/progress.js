@@ -27,6 +27,10 @@
     return load(store).wrong.slice();
   }
 
+  function answeredIds(store) {
+    return Object.keys(load(store).answered);
+  }
+
   function summary(store) {
     var p = load(store);
     var ids = Object.keys(p.answered);
@@ -35,7 +39,7 @@
     return { answered: ids.length, correct: correct, wrong: p.wrong.length };
   }
 
-  var api = { recordAnswer: recordAnswer, wrongIds: wrongIds, summary: summary };
+  var api = { recordAnswer: recordAnswer, wrongIds: wrongIds, answeredIds: answeredIds, summary: summary };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
