@@ -6,7 +6,7 @@
     "answer": 2,
     "explanation": "SWOT 分析は、内部環境（強み・弱み）と外部環境（機会・脅威）に分けて現状を整理する手法です。市場で関連する需要が広がるのは自社の外側で起きている追い風なので、「機会」にあたります。",
     "wrong_notes": ["自社の技術力は内部環境の要素なので、「強み」に分類されます。", "人手不足は自社の内側の不足なので、内部環境の「弱み」です。", "", "競合の低価格品は自社にとって不利な外部の変化なので、「脅威」に分類されます。"],
-    "terms": ["t002"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t002"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q002", "domain": "strategy", "category": "経営戦略マネジメント",
@@ -15,7 +15,7 @@
     "answer": 0,
     "explanation": "4P は Product（製品）、Price（価格）、Place（流通）、Promotion（販売促進）の 4 つです。Promotion は、商品を知ってもらい買う気になってもらうための広告や宣伝などの活動を指します。",
     "wrong_notes": ["", "価格を決めるのは Price（価格）の要素です。", "販売する場所や経路を決めるのは Place（流通）の要素です。", "商品そのものを開発するのは Product（製品）の要素です。"],
-    "terms": ["t003"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t003"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q003", "domain": "strategy", "category": "法務",
@@ -24,7 +24,7 @@
     "answer": 3,
     "explanation": "日本の著作権は、著作物を創作した時点で自動的に発生します。登録や届出などの手続は必要ありません。保護されるのは思想や感情を具体的に表現したものであり、アイディアそのものは対象外です。",
     "wrong_notes": ["登録をしなくても、創作した時点で著作権は発生します。", "保護の対象は具体的に表現されたもので、アイディアそのものは対象になりません。", "出典を書くだけでは足りません。コピーや配布には権利者の許諾や、引用など法律で認められた条件の充足が必要です。", ""],
-    "terms": ["t004"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t004"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q004", "domain": "strategy", "category": "法務",
@@ -33,7 +33,7 @@
     "answer": 1,
     "explanation": "個人情報とは、生きている個人に関する情報で、氏名や生年月日などによって特定の個人を識別できるものです。氏名と生年月日が載った名簿はこれに該当します。法人の情報や、個人を特定できない統計は該当しません。",
     "wrong_notes": ["会社などの法人に関する情報は、個人情報ではありません。", "", "個人を特定できない統計データは、個人情報には該当しません。", "商品の情報は個人に関する情報ではないので、個人情報ではありません。"],
-    "terms": ["t005"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t005"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q005", "domain": "strategy", "category": "経営戦略マネジメント",
@@ -42,7 +42,7 @@
     "answer": 2,
     "explanation": "KPI（重要業績評価指標）は、最終目標（KGI）に向かう過程が順調かどうかを測る数値の指標です。月ごとの新規顧客数のように、数値で測れて日々の活動と結び付くものが KPI に向いています。",
     "wrong_notes": ["理念の掲示は数値で進み具合を測る指標ではないので、KPI になりません。", "それは最終目標（KGI）にあたり、途中経過を測る指標ではありません。", "", "建物の取得価額は一度決まれば変わらず、目標への進み具合を測る指標になりません。"],
-    "terms": ["t006", "t001"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t006", "t001"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q006", "domain": "strategy", "category": "企業活動",
@@ -51,7 +51,7 @@
     "answer": 3,
     "explanation": "損益分岐点は、利益がちょうど 0 になる販売数量です。1 個売るごとに、売上 1,000 円から変動費 600 円を引いた 400 円が固定費の回収に回ります。固定費 800,000 円を 400 円で割ると、2,000 個になります。",
     "wrong_notes": ["固定費を単価で割っており、変動費が考慮されていません。", "固定費を変動費で割っています。1 個ごとに残る金額（単価−変動費）で割る必要があります。", "単価と変動費を足して割っています。1 個売るごとに残る金額は、単価から変動費を引いた 400 円です。", ""],
-    "terms": ["t008"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27",
+    "terms": ["t008"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "break_even", "calc_args": {"price": 1000, "variable_cost": 600, "fixed_cost": 800000}
   },
   {
@@ -61,7 +61,7 @@
     "answer": 0,
     "explanation": "ERP（Enterprise Resource Planning）は、会計・生産・販売・人事といった基幹業務のデータを一つの仕組みにまとめて管理し、人・物・金・情報といった経営資源を有効に活用する考え方です。それを実現するシステムも ERP と呼びます。",
     "wrong_notes": ["", "顧客との関係を管理するのは CRM（顧客関係管理）の説明です。", "調達から配送までの流れを最適化するのは SCM（サプライチェーンマネジメント）の説明です。", "知識やノウハウを共有して活用するのはナレッジマネジメントの説明です。"],
-    "terms": ["t007"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t007"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q008", "domain": "strategy", "category": "法務",
@@ -70,7 +70,7 @@
     "answer": 3,
     "explanation": "特許権は、自然法則を利用した技術的に高度な発明を保護する権利です。新しい製造方法の発明は対象になり得ます。小説の文章は著作権、ロゴマークは商標権などで保護され、自然法則そのものは発明にあたりません。",
     "wrong_notes": ["小説の文章表現は、特許権ではなく著作権で保護されます。", "商品名やロゴマークは、特許権ではなく商標権などで保護されます。", "自然法則そのものは発見であり、特許の対象となる発明にはあたりません。", ""],
-    "terms": ["t009"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t009"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q009", "domain": "strategy", "category": "企業活動",
@@ -79,7 +79,7 @@
     "answer": 1,
     "explanation": "コンプライアンスとは、法令や社内規程、社会的なルールを守って事業を行うことです。社員に法令や規程を知ってもらう研修は、その代表的な取組です。違反の黙認や隠蔽は、コンプライアンスに反します。",
     "wrong_notes": ["軽微でも法令違反を黙認することは、コンプライアンスに反します。", "", "内部通報窓口は不正の早期発見に役立つので、廃止はコンプライアンスの推進に逆行します。", "不具合を隠すことは、利用者への責任を果たさないことになり、コンプライアンスに反します。"],
-    "terms": ["t010"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t010"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q010", "domain": "strategy", "category": "システム戦略",
@@ -88,7 +88,7 @@
     "answer": 2,
     "explanation": "BPR は、既存の業務のやり方にとらわれず、目的から考え直して業務プロセスそのものを抜本的に再設計する取組です。小さな手直しを積み重ねる改善活動とは、見直しの大きさが異なります。",
     "wrong_notes": ["手順を変えずに人数を増やすだけでは、プロセスの見直しにはなりません。", "一部の手直しを重ねるのは改善活動の考え方で、BPR のような抜本的な再設計ではありません。", "", "手順を文書化するだけでは、業務プロセスを見直すことになりません。"],
-    "terms": [], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": [], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q011", "domain": "management", "category": "プロジェクトマネジメント",
@@ -97,7 +97,7 @@
     "answer": 3,
     "explanation": "WBS（Work Breakdown Structure）は、プロジェクトの成果物や作業を、管理しやすい大きさになるまで階層的に分解して整理したものです。作業の抜け漏れを防ぎ、見積りや担当者の割り当ての土台になります。",
     "wrong_notes": ["作業の期間を横棒で表して進み具合を管理するのは、ガントチャートの説明です。", "作業の順序関係をたどって全体の所要日数を決める経路は、クリティカルパスの説明です。", "問題とその対応策を一覧にした表は、リスク管理表などの説明で、WBS ではありません。", ""],
-    "terms": ["t012", "t011"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t012", "t011"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q012", "domain": "management", "category": "プロジェクトマネジメント",
@@ -106,7 +106,7 @@
     "answer": 1,
     "explanation": "ガントチャートは、横軸に日付などの時間を取り、各作業の開始から終了までの予定を横棒で表した図です。実際の進み具合も重ねて示せるため、作業の期間や遅れを一目で確認できます。",
     "wrong_notes": ["費用の内訳は、ガントチャートの主な表示対象ではありません。", "", "担当者のスキルは、ガントチャートの主な表示対象ではありません。", "ソフトウェアのバージョンは、ガントチャートの主な表示対象ではありません。"],
-    "terms": ["t013"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t013"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q013", "domain": "management", "category": "プロジェクトマネジメント",
@@ -115,7 +115,7 @@
     "answer": 0,
     "explanation": "プロジェクトの作業には先に終わらせる必要がある順序があり、その並びのうち所要日数の合計が最も長いものがクリティカルパスです。この経路上の作業が遅れると、プロジェクト全体の完了も遅れるため、重点的に管理します。",
     "wrong_notes": ["", "余裕が大きく遅れても影響しないのは、クリティカルパス以外の作業です。", "クリティカルパスは費用ではなく、所要日数の長さで決まります。", "クリティカルパスは担当者の人数ではなく、作業の順序と所要日数で決まります。"],
-    "terms": ["t014"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t014"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q014", "domain": "management", "category": "サービスマネジメント",
@@ -124,7 +124,7 @@
     "answer": 3,
     "explanation": "稼働率は、システムが動いている時間の割合で、MTBF ÷ (MTBF + MTTR) で求めます。570 ÷ (570 + 30) = 570 ÷ 600 = 0.95 なので、95% です。",
     "wrong_notes": ["30 ÷ 600 を計算しており、止まっている時間の割合になっています。", "分子から MTTR を引いてしまっています。分子は MTBF のままです。", "(570 − 30) ÷ 570 のように、引き算を使ってしまっています。", ""],
-    "terms": ["t016"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27",
+    "terms": ["t016"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "availability_mtbf", "calc_args": {"mtbf": 570, "mttr": 30}
   },
   {
@@ -134,7 +134,7 @@
     "answer": 2,
     "explanation": "ITIL は、IT サービスを提供・運用して管理するための、実績のある進め方（ベストプラクティス）を体系的にまとめた書籍群です。サービスマネジメントの国際的な考え方のもとにもなっています。",
     "wrong_notes": ["ITIL は費用の見積り式ではなく、サービスの提供・運用の進め方をまとめたものです。", "第三者が情報セキュリティの管理の仕組みを認証する制度は、ITIL とは別のものです。", "", "監査人の倫理規定は、ITIL とは別のものです。"],
-    "terms": ["t015"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t015"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q016", "domain": "management", "category": "システム開発技術",
@@ -143,7 +143,7 @@
     "answer": 1,
     "explanation": "アジャイル開発は、短い期間の開発を繰り返して動くソフトウェアを早めに作り、利用者のフィードバックを受けながら変更に対応していく開発方法です。最初に全体を決めて順番に進めるウォーターフォールモデルとは対照的です。",
     "wrong_notes": ["要件と設計を最初に確定して順番に進めるのは、ウォーターフォールモデルの特徴です。", "", "成果物をまとめて最後に見せる進め方は、アジャイル開発の特徴ではありません。", "アジャイル開発は、変更に柔軟に対応することを重視します。"],
-    "terms": ["t020", "t019"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t020", "t019"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q017", "domain": "technology", "category": "基礎理論",
@@ -152,7 +152,7 @@
     "answer": 0,
     "explanation": "2 進数は右の桁から順に 1、2、4、8、16 の重みを持ちます。10110 で 1 が立っているのは 16、4、2 の桁なので、16 + 4 + 2 = 22 になります。",
     "wrong_notes": ["", "26 は 11010（16 + 8 + 2）の値です。10110 では 8 の桁は 0 です。", "18 は 10010（16 + 2）の値です。10110 では 4 の桁も 1 です。", "11 は 1011（8 + 2 + 1）の値で、10110 の半分の値です。"],
-    "terms": [], "difficulty": 1, "review_status": "draft", "created": "2026-11-27",
+    "terms": [], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "base_convert", "calc_args": {"text": "10110", "from": 2, "to": 10}
   },
   {
@@ -162,7 +162,7 @@
     "answer": 1,
     "explanation": "45 を 2 で割り続け、余りを下から読みます。45÷2=22 余り 1、22÷2=11 余り 0、11÷2=5 余り 1、5÷2=2 余り 1、2÷2=1 余り 0、1÷2=0 余り 1 なので、101101 です。確認すると 32 + 8 + 4 + 1 = 45 になります。",
     "wrong_notes": ["101011 は 10 進数の 43（32 + 8 + 2 + 1）の値です。", "", "110101 は 10 進数の 53（32 + 16 + 4 + 1）の値です。", "100111 は 10 進数の 39（32 + 4 + 2 + 1）の値です。"],
-    "terms": [], "difficulty": 2, "review_status": "draft", "created": "2026-11-27",
+    "terms": [], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "base_convert", "calc_args": {"text": "45", "from": 10, "to": 2}
   },
   {
@@ -172,7 +172,7 @@
     "answer": 2,
     "explanation": "まず並列部分を考えます。B と C がどちらも止まっている確率は 0.2 × 0.2 = 0.04 なので、並列部分の稼働率は 1 − 0.04 = 0.96 です。A とは直列につながっているので、掛け算で 0.9 × 0.96 = 0.864 になります。",
     "wrong_notes": ["A と B だけを直列にした 0.9 × 0.8 の値です。B と C が並列である点が反映されていません。", "B と C の並列部分だけの稼働率です。A の稼働率 0.9 を掛けていません。", "", "A、B、C をすべて直列として 0.9 × 0.8 × 0.8 を計算した値です。B と C は並列です。"],
-    "terms": [], "difficulty": 3, "review_status": "draft", "created": "2026-11-27",
+    "terms": [], "difficulty": 3, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "availability_series_parallel", "calc_args": {"expr": ["series", 0.9, ["parallel", 0.8, 0.8]]},
     "figure": "<svg viewBox='0 0 360 140' xmlns='http://www.w3.org/2000/svg' font-family='sans-serif' font-size='14'><g fill='none' stroke='currentColor' stroke-width='2'><path d='M10 70H50M110 70H150M150 35V105M150 35H180M150 105H180M250 35H280M250 105H280M280 35V105M280 70H350'/><rect x='50' y='50' width='60' height='40'/><rect x='180' y='15' width='70' height='40'/><rect x='180' y='85' width='70' height='40'/></g><g fill='currentColor' text-anchor='middle'><text x='80' y='75'>A 0.9</text><text x='215' y='40'>B 0.8</text><text x='215' y='110'>C 0.8</text></g></svg>",
     "figure_alt": "稼働率0.9の装置Aの右側に、稼働率0.8の装置Bと稼働率0.8の装置Cが並列につながっている構成図"
@@ -184,7 +184,7 @@
     "answer": 3,
     "explanation": "画素数は 800 × 600 = 480,000 です。1 画素が 24 ビット = 3 バイトなので、480,000 × 3 = 1,440,000 バイトとなり、1MB = 1,000,000 バイトで割ると 1.44MB です。ビットをバイトにするには 8 で割ります。",
     "wrong_notes": ["ビットからバイトへの換算（8 で割る）を二度行ってしまっています。", "1 画素を 1 バイトとして計算しています。24 ビットは 3 バイトです。", "ビットのまま計算しており、バイトへの換算（8 で割る）を忘れています。", ""],
-    "terms": [], "difficulty": 2, "review_status": "draft", "created": "2026-11-27",
+    "terms": [], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27",
     "calc_id": "file_size", "calc_args": {"width": 800, "height": 600, "bits_per_pixel": 24, "divisor": 1000000}
   },
   {
@@ -194,7 +194,7 @@
     "answer": 0,
     "explanation": "CPU はコンピュータの頭脳にあたる装置で、プログラムの命令を読み取って解釈し、演算を行い、ほかの装置の動きを制御します。保存、表示、入力は、それぞれ別の装置が担当します。",
     "wrong_notes": ["", "データを長期間保存するのは、ハードディスクや SSD などの補助記憶装置の役割です。", "画面への表示は、ディスプレイなどの出力装置の役割です。", "入力の受付は、キーボードやマウスなどの入力装置の役割です。"],
-    "terms": ["t021"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t021"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q022", "domain": "technology", "category": "コンピュータ構成要素",
@@ -203,7 +203,7 @@
     "answer": 1,
     "explanation": "主記憶装置は、実行中のプログラムやデータを置く場所で、CPU が直接読み書きします。高速ですが電源を切ると内容が消えます。容量は一般に補助記憶装置より小さく、長期保存は補助記憶装置が担当します。",
     "wrong_notes": ["主記憶装置の容量は一般に補助記憶装置より小さく、電源を切ると内容も消えます。", "", "長期保存に使うのは補助記憶装置であり、主記憶装置の役割ではありません。", "主記憶装置は CPU と直接データをやり取りします。"],
-    "terms": ["t022"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t022"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q023", "domain": "technology", "category": "ソフトウェア",
@@ -212,7 +212,7 @@
     "answer": 0,
     "explanation": "OS は、CPU やメモリ、ディスクなどのハードウェアを管理し、アプリケーションソフトウェアが利用できるようにする基本のソフトウェアです。Windows や macOS、Android などが例です。",
     "wrong_notes": ["", "文書作成や表計算など個別の作業を行うのは、アプリケーションソフトウェアです。", "不正な通信を遮断するのは、ファイアウォールなどセキュリティ機器の役割です。", "データを読めない形に変換するのは、暗号化の説明です。"],
-    "terms": ["t023"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t023"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q024", "domain": "technology", "category": "データベース",
@@ -221,7 +221,7 @@
     "answer": 2,
     "explanation": "主キーは、表の中の 1 行を他の行と区別して特定するための項目です。そのため値が重複せず、空欄でないことが条件になります。社員番号や商品コードがよく使われます。",
     "wrong_notes": ["値が重複すると、行を一つに特定できません。", "空欄があると、その行を識別できません。", "", "ほかの表の主キーを参照する項目は、外部キーの説明です。"],
-    "terms": ["t024"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t024"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q025", "domain": "technology", "category": "ネットワーク",
@@ -230,7 +230,7 @@
     "answer": 1,
     "explanation": "IPv4 の IP アドレスは 32 ビットで、8 ビットずつ 4 つに区切り、192.168.0.1 のように 10 進数で表します。作れるアドレスの数は約 43 億個で、これが足りなくなる問題から、128 ビットの IPv6 が使われ始めています。",
     "wrong_notes": ["16 ビットではありません。IPv4 は 8 ビット × 4 つで構成されます。", "", "IPv4 は 64 ビットではありません。IPv4 の長さは 8 ビット × 4 つです。", "128 ビットは、IPv4 の次の規格である IPv6 のアドレスの長さです。"],
-    "terms": ["t025"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t025"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q026", "domain": "technology", "category": "ネットワーク",
@@ -239,7 +239,7 @@
     "answer": 0,
     "explanation": "LAN（Local Area Network）は、家庭やオフィスなど、同じ建物や敷地内の限られた範囲で機器をつなぐネットワークです。遠く離れた拠点をつなぐ広域のネットワークは WAN と呼びます。",
     "wrong_notes": ["", "遠く離れた拠点どうしをつなぐ広い範囲のネットワークは、WAN の説明です。", "Web ページの表示に使う通信の取決めは、HTTP などのプロトコルの説明です。", "機器を識別するための番号は、IP アドレスの説明です。"],
-    "terms": ["t026"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t026"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q027", "domain": "technology", "category": "情報セキュリティ",
@@ -248,7 +248,7 @@
     "answer": 3,
     "explanation": "共通鍵暗号方式は、暗号化と復号（暗号化したデータを元に戻すこと）に同じ鍵を使う方式です。処理が速い一方で、鍵を第三者に知られないように相手へ渡す方法が課題になります。公開鍵と秘密鍵を使い分ける方式は、公開鍵暗号方式です。",
     "wrong_notes": ["公開鍵で暗号化し秘密鍵で復号するのは、公開鍵暗号方式の特徴です。", "暗号は鍵を使うことが前提で、安全性は鍵を秘密にすることで保ちます。", "共通鍵暗号方式は同じ鍵を使うので、鍵を安全に相手へ渡す必要があります。", ""],
-    "terms": ["t027"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t027"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q028", "domain": "technology", "category": "情報セキュリティ",
@@ -257,7 +257,7 @@
     "answer": 2,
     "explanation": "ランサムウェアは、感染した機器のデータを暗号化するなどして使えなくし、元に戻すことと引き換えに金銭（身代金）を要求するマルウェアです。日頃からバックアップを取っておくことが対策の一つです。",
     "wrong_notes": ["キー入力を記録して盗むのは、キーロガーなどのスパイウェアの説明です。", "偽サイトへ誘導して情報を入力させるのは、フィッシングの説明です。", "", "ほかのファイルに寄生して自己増殖するのは、コンピュータウイルスの説明です。"],
-    "terms": ["t028"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t028"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q029", "domain": "technology", "category": "情報セキュリティ",
@@ -266,7 +266,7 @@
     "answer": 1,
     "explanation": "ファイアウォールは、社内ネットワークと外部ネットワークの境界に置き、あらかじめ決めたルールに従って通信を許可または遮断する仕組みです。外部からの不正な侵入を防ぐ入口の門番の役割をします。",
     "wrong_notes": ["メール本文を暗号化するのは、暗号化の仕組みの役割です。", "", "ウイルスの検出や駆除は、ウイルス対策ソフトの役割です。", "指紋などで本人確認を行うのは、生体認証の役割です。"],
-    "terms": ["t029"], "difficulty": 1, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t029"], "difficulty": 1, "review_status": "reviewed", "created": "2026-11-27"
   },
   {
     "id": "q030", "domain": "technology", "category": "情報セキュリティ",
@@ -275,6 +275,6 @@
     "answer": 0,
     "explanation": "多要素認証は、「知っていること（パスワードなど）」「持っているもの（スマートフォンなど）」「本人の特徴（指紋など）」という異なる種類の要素を 2 つ以上組み合わせて本人確認を行う方法です。パスワードとスマートフォンの確認コードは、知識と所持の組合せです。",
     "wrong_notes": ["", "パスワードも秘密の質問の答えも「知っていること」という同じ種類の要素なので、多要素にはなりません。", "ID は利用者を示す名前で、認証に使う要素はパスワード（知っていること）の 1 種類だけです。", "2 つとも「知っていること」という同じ種類の要素なので、多要素にはなりません。"],
-    "terms": ["t030"], "difficulty": 2, "review_status": "draft", "created": "2026-11-27"
+    "terms": ["t030"], "difficulty": 2, "review_status": "reviewed", "created": "2026-11-27"
   }
 ]

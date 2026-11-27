@@ -171,6 +171,8 @@ class PublishedSiteTest(unittest.TestCase):
                 self.assertNotRegex(m.group(1), r'^(?:[a-z]+:)?//|^[a-z]+:', f"{name}: link href={m.group(1)}")
         origins = set()
         for text in self.pages.values():
+            # 埋め込み SVG の名前空間 URI（xmlns）は識別子で、通信は発生しないので除く
+            text = re.sub(r'http://www\.w3\.org/(?:2000/svg|1999/xlink)', '', text)
             for m in re.finditer(r'https?://[^/"\'\s<>]+', text):
                 origins.add(m.group(0))
         self.assertLessEqual(origins, ALLOWED_ORIGINS)
@@ -306,6 +308,65 @@ class UnreviewedGuardTest(unittest.TestCase):
             self.assertEqual(question_hits(text, chosen), ALL_FIELDS, page)
             for q in others:
                 self.assertEqual(question_hits(text, q), set(), f"{page} {q['id']}")
+
+
+def make_all_draft(root):
+    """一時コピー内の用語・問題を draft にし、入門の各章に draft マーカーを付ける。
+    リポジトリ本体の review 状態に関係なく「draft は公開ビルドに漏れない」を検査するための入力。"""
+    root = Path(root)
+    for rel in ("data/terms.json", "data/questions/seed.json"):
+        path = root / rel
+        text = path.read_text(encoding="utf-8").replace('"review_status": "reviewed"', '"review_status": "draft"')
+        path.write_text(text, encoding="utf-8", newline="\n")
+    for ch in sorted((root / "data" / "primer").glob("ch*.html")):
+        text = ch.read_text(encoding="utf-8")
+        if not text.startswith("<!-- draft -->"):
+            ch.write_text("<!-- draft -->\n" + text, encoding="utf-8", newline="\n")
+
+
+class AllDraftLeakTest(unittest.TestCase):
+    """データが全て draft のとき、公開ビルドはトップだけになり、draft の中身が一切出ない。
+    （リポジトリ本体のデータが reviewed になっても、この検査が空振りしないための固定入力。）"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        root = Path(cls.tmp)
+        shutil.copytree(REPO / "data", root / "data")
+        shutil.copytree(REPO / "src", root / "src")
+        make_all_draft(root)
+        assert B.build_site(root, include_unreviewed=False) == 0
+        cls.root = root
+        cls.pages = {p.name: p.read_text(encoding="utf-8") for p in html_files(root)}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, True)
+
+    def test_生成されるのはトップだけ(self):
+        self.assertEqual({"index.html"}, set(self.pages))
+
+    def test_トップのカードは全て準備中でリンクがない(self):
+        main = self.pages["index.html"].split("<main", 1)[1]
+        for card in B._CARDS:
+            self.assertNotIn(f'href="{card[0]}"', main)
+        self.assertIn("card-soon", main)
+
+    def test_どのページにもdraftの問題と用語が出ない(self):
+        self.assertTrue(seed_questions() and all_terms())
+        for name, text in self.pages.items():
+            for q in seed_questions():
+                self.assertEqual(question_hits(text, q), set(), f"{name} {q['id']}")
+            for t in all_terms():
+                self.assertEqual(term_hits(text, t), set(), f"{name} {t['id']}")
+
+    def test_assetsに問題文のデータが入らない(self):
+        files = [p for p in (self.root / "assets").rglob("*") if p.is_file()]
+        self.assertTrue(files)
+        for p in files:
+            text = p.read_text(encoding="utf-8")
+            for q in seed_questions():
+                self.assertNotIn(q["q"], text, f"{p.name} {q['id']}")
 
 
 def _generated(root):

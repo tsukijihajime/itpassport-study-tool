@@ -88,9 +88,6 @@ class Ch5WordingTest(unittest.TestCase):
     def setUp(self):
         self.html = (PRIMER / "ch5_calc_patterns.html").read_text(encoding="utf-8")
 
-    def test_draftマーカーを維持している(self):
-        self.assertTrue(self.html.startswith("<!-- draft -->" + chr(10)))
-
     def test_待ち行列の安定条件を正確に書く(self):
         self.assertNotIn("いずれ消え", self.html)
         self.assertIn("行列が安定して、長くなり続けることはありません", self.html)

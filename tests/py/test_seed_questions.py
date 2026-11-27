@@ -36,8 +36,8 @@ class TestSeedQuestions(unittest.TestCase):
         q027 = by_id["q027"]["explanation"]
         self.assertRegex(q027, r"復号（[^）]*元[^）]*戻す[^）]*）")
 
-    def test_all_draft(self):
-        self.assertEqual({"draft"}, {q["review_status"] for q in self.qs})
+    def test_review_statusは有効な値(self):
+        self.assertLessEqual({q["review_status"] for q in self.qs}, {"draft", "reviewed"})
 
     def test_calc_and_figure(self):
         self.assertGreaterEqual(sum(1 for q in self.qs if q.get("calc_id")), 6)

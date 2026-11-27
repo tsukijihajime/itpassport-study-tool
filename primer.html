@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入門 | ITパスポート学習サイト</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a class="site-title" href="index.html">ITパスポート学習サイト</a>
+    <nav aria-label="主要ナビゲーション">
+      <ul class="nav-list">
+<li><a href="index.html">トップ</a></li>
+<li><a href="primer.html" aria-current="page">入門</a></li>
+<li><a href="glossary.html">用語集</a></li>
+<li><a href="quiz.html">用語クイズ</a></li>
+<li><a href="practice.html">問題演習</a></li>
+<li><a href="review.html">復習</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<div id="storage-warning" class="storage-warning" role="status" hidden></div>
+<main class="container">
+<h1>入門講座</h1>
+<p class="lead">IT の基礎を、ゼロから順に学びます。まずは数の表し方（進数）からです。</p>
+
+<nav class="toc" aria-label="入門講座の目次">
+  <h2>目次</h2>
+  <ol>
+<li><a href="#ch1">第1章 数の表し方（2進数・10進数・16進数）</a></li>
+<li><a href="#ch2">第2章 論理演算（AND・OR・NOT）</a></li>
+<li><a href="#ch3">第3章 割合・平均・確率・順列と組合せ</a></li>
+<li><a href="#ch4">第4章 情報量の単位と容量の計算</a></li>
+<li><a href="#ch5">第5章 頻出計算の型（稼働率・待ち行列・損益分岐点）</a></li>
+  </ol>
+</nav>
+
+<section class="chapter" aria-labelledby="ch1">
+<h2 id="ch1">第1章 数の表し方（2進数・10進数・16進数）</h2>
+<p class="chapter-lead">コンピュータの中で数がどう扱われているかを、ゼロから順に見ていきます。電卓が使えれば十分で、数学の知識は要りません。</p>
+
+<h3>1. なぜ 2進数なのか</h3>
+<p>コンピュータの部品は、電気が「流れている」か「流れていない」かの 2 つの状態を区別するのが得意です。身近な例で言えば、照明のスイッチの「入（オン）」と「切（オフ）」です。</p>
+<p>この 2 つの状態を、数字の <strong>1</strong>（オン）と <strong>0</strong>（オフ）に対応させます。0 と 1 だけで数を書き表す方法を <strong>2進数</strong>と呼びます。コンピュータが扱う文字・画像・音も、中身はすべて 0 と 1 の並びです。</p>
+<p>私たちが普段使っている、0〜9 の 10 種類の数字で書く方法は <strong>10進数</strong>です。試験では 2進数・10進数に加えて、<strong>16進数</strong>（後で説明します）も出てきます。</p>
+
+<h3>2. 10進数の桁には意味がある</h3>
+<p>まず、いつも使っている 10進数を見直します。「365」という数は、次のように分解できます。</p>
+<div class="table-wrap">
+<table>
+<caption>10進数 365 の桁の意味</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">百の位</th><th scope="col">十の位</th><th scope="col">一の位</th></tr></thead>
+<tbody>
+<tr><th scope="row">桁の重み</th><td>100</td><td>10</td><td>1</td></tr>
+<tr><th scope="row">その桁の数字</th><td>3</td><td>6</td><td>5</td></tr>
+<tr><th scope="row">値</th><td>3 × 100 = 300</td><td>6 × 10 = 60</td><td>5 × 1 = 5</td></tr>
+</tbody>
+</table>
+</div>
+<p>300 + 60 + 5 = 365 です。左の桁に進むごとに、<strong>重み</strong>（その桁の 1 つ分の大きさ）が 10 倍になっています。10 種類の数字を使い、10 になったら桁が上がるので「10進数」と呼びます。</p>
+<p>2進数も考え方は同じです。違うのは、数字が 0 と 1 の 2 種類だけなので、<strong>2 になったら桁が上がる</strong>点です。重みは 1、2、4、8、16 …と、左へ進むごとに 2 倍になります。</p>
+
+<h3>3. 2進数と 10進数の変換</h3>
+<h4>2進数 → 10進数（重みを足す）</h4>
+<p>2進数の <code>1101</code> を 10進数にします。右の桁から順に、重みを 1、2、4、8 と当てはめます。</p>
+<div class="table-wrap">
+<table>
+<caption>2進数 1101 を 10進数にする</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">左端</th><th scope="col">左から 2 桁目</th><th scope="col">左から 3 桁目</th><th scope="col">右端</th></tr></thead>
+<tbody>
+<tr><th scope="row">桁の重み</th><td>8</td><td>4</td><td>2</td><td>1</td></tr>
+<tr><th scope="row">その桁の数字</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">値</th><td>8</td><td>4</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>数字が 1 の桁の重みだけを足します。8 + 4 + 0 + 1 = <strong>13</strong> です。つまり、2進数の <code>1101</code> は 10進数の 13 です。</p>
+
+<h4>10進数 → 2進数（2 で割り続ける）</h4>
+<p>10進数の 13 を 2進数にします。<strong>2 で割って、商と余りを書く</strong>ことを、商が 0 になるまで繰り返します。</p>
+<div class="table-wrap">
+<table>
+<caption>13 を 2 で割り続ける</caption>
+<thead><tr><th scope="col">計算</th><th scope="col">商</th><th scope="col">余り</th></tr></thead>
+<tbody>
+<tr><td>13 ÷ 2</td><td>6</td><td>1</td></tr>
+<tr><td>6 ÷ 2</td><td>3</td><td>0</td></tr>
+<tr><td>3 ÷ 2</td><td>1</td><td>1</td></tr>
+<tr><td>1 ÷ 2</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>余りを<strong>下から上へ</strong>（最後に出た余りから順に）並べると、1、1、0、1 です。したがって 13 は 2進数で <code>1101</code> になります。上の「重みを足す」方法で確かめた結果と一致しています。</p>
+<p class="note">下から上へ並べる理由は、最初に出る余りが「一の位」、つまり一番右の桁だからです。</p>
+
+<h3>4. 16進数</h3>
+<p>2進数は、桁が増えると読みにくくなります。たとえば 10進数の 255 は、2進数だと <code>11111111</code> と 8 桁になります。そこで、<strong>2進数の 4 桁をまとめて 1 桁で書く</strong>方法が使われます。これが <strong>16進数</strong>です。</p>
+<p>4 桁の 2進数が表せる値は 0〜15 の 16 通りです。そのため 16進数は 16 種類の記号を使います。0〜9 は数字をそのまま使い、10〜15 には英字の <strong>A〜F</strong> を当てます。</p>
+<div class="table-wrap">
+<table class="radix-table">
+<caption>10進数・2進数・16進数の対応</caption>
+<thead><tr><th scope="col">10進数</th><th scope="col">2進数（4桁）</th><th scope="col">16進数</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0000</td><td>0</td></tr>
+<tr><td>1</td><td>0001</td><td>1</td></tr>
+<tr><td>2</td><td>0010</td><td>2</td></tr>
+<tr><td>3</td><td>0011</td><td>3</td></tr>
+<tr><td>4</td><td>0100</td><td>4</td></tr>
+<tr><td>5</td><td>0101</td><td>5</td></tr>
+<tr><td>6</td><td>0110</td><td>6</td></tr>
+<tr><td>7</td><td>0111</td><td>7</td></tr>
+<tr><td>8</td><td>1000</td><td>8</td></tr>
+<tr><td>9</td><td>1001</td><td>9</td></tr>
+<tr><td>10</td><td>1010</td><td>A</td></tr>
+<tr><td>11</td><td>1011</td><td>B</td></tr>
+<tr><td>12</td><td>1100</td><td>C</td></tr>
+<tr><td>13</td><td>1101</td><td>D</td></tr>
+<tr><td>14</td><td>1110</td><td>E</td></tr>
+<tr><td>15</td><td>1111</td><td>F</td></tr>
+</tbody>
+</table>
+</div>
+<p>16進数でも、桁の考え方は同じです。<strong>16 になったら桁が上がる</strong>ので、右から 1、16、256 …と重みが 16 倍ずつになります。</p>
+
+<h4>例: 255 と FF</h4>
+<ul>
+<li><strong>16進数 → 10進数</strong>: <code>FF</code> は、左の F が 16 の位、右の F が 1 の位です。F は 15 なので、15 × 16 + 15 × 1 = 240 + 15 = <strong>255</strong> です。</li>
+<li><strong>10進数 → 16進数</strong>: 16 で割り続けます。255 ÷ 16 = 商 15、余り 15（F）。15 ÷ 16 = 商 0、余り 15（F）。余りを下から並べて <code>FF</code> です。</li>
+<li><strong>2進数との関係</strong>: <code>FF</code> の F は 2進数で <code>1111</code> なので、2進数にすると <code>1111 1111</code>（8 桁）です。2進数の 4 桁が、16進数の 1 桁にぴったり対応しています。</li>
+</ul>
+
+<h4>2進数と 16進数の行き来</h4>
+<p>2進数の <code>10111100</code> を 16進数にしてみます。右から 4 桁ずつ区切ります。</p>
+<ul>
+<li><code>1011</code> は 10進数で 11 なので、16進数の <strong>B</strong></li>
+<li><code>1100</code> は 10進数で 12 なので、16進数の <strong>C</strong></li>
+</ul>
+<p>つなげて <code>BC</code> です。逆向きも同じで、16進数の 1 桁を 2進数 4 桁に置き換えるだけです。</p>
+
+<p class="note">プログラムなどでは、16進数であることを示すために <code>0xFF</code> のように先頭に <code>0x</code> を付けて書くことがあります。<code>0x</code> は「ここから 16進数」という目印で、数の大きさには関係しません。</p>
+
+<h3>5. 変換ウィジェットで試す</h3>
+<p>下の欄に数を入れて、変換元と変換先の進数を選んでください。入力した瞬間に結果が出ます。10進数から変換するときは、割り算の筆算も表示されます。</p>
+<div class="radix-widget" id="radix-widget">
+  <div class="widget-row">
+    <label for="rw-input">変換したい数</label>
+    <input id="rw-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="13">
+  </div>
+  <div class="widget-row">
+    <label for="rw-from">変換元</label>
+    <select id="rw-from">
+      <option value="2">2進数</option>
+      <option value="8">8進数</option>
+      <option value="10" selected>10進数</option>
+      <option value="16">16進数</option>
+    </select>
+    <label for="rw-to">変換先</label>
+    <select id="rw-to">
+      <option value="2" selected>2進数</option>
+      <option value="8">8進数</option>
+      <option value="10">10進数</option>
+      <option value="16">16進数</option>
+    </select>
+  </div>
+  <div id="rw-result" class="widget-result" role="status" aria-live="polite"></div>
+  <div id="rw-steps" class="table-wrap"></div>
+</div>
+
+<h3>6. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 2進数の <code>1011</code> を 10進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>11</strong></p>
+<p>重みは左から 8、4、2、1 です。8 + 0 + 2 + 1 = 11 になります（4 の桁は 0 なので足しません）。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 10進数の 20 を 2進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>10100</strong></p>
+<p>20 ÷ 2 = 10 余り 0、10 ÷ 2 = 5 余り 0、5 ÷ 2 = 2 余り 1、2 ÷ 2 = 1 余り 0、1 ÷ 2 = 0 余り 1。余りを下から並べると 10100 です。確かめ算は 16 + 4 = 20 です。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> 16進数の <code>2A</code> を、10進数と 2進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>10進数 42、2進数 101010</strong></p>
+<p>A は 10 なので、2 × 16 + 10 = 32 + 10 = 42 です。2進数は、2 を <code>0010</code>、A を <code>1010</code> に置き換えて <code>0010 1010</code> となり、先頭の 0 を省くと 101010 です。確かめ算は 32 + 8 + 2 = 42 です。</p>
+</details>
+</div>
+</section>
+
+<section class="chapter" aria-labelledby="ch2">
+<h2 id="ch2">第2章 論理演算（AND・OR・NOT）</h2>
+<p class="chapter-lead">「条件がそろったら」「どちらかなら」といった日常の判断を、0 と 1 で扱う方法を学びます。第1章の 2進数が分かっていれば、計算は 1 桁ずつ見るだけです。</p>
+
+<h3>1. 論理演算とは</h3>
+<p><strong>論理演算</strong>とは、「正しい（真）」と「正しくない（偽）」の 2 つの値だけを使う計算です。コンピュータでは、真を <strong>1</strong>、偽を <strong>0</strong> で表します。</p>
+<p>条件の組み合わせから結果を求める計算なので、足し算や掛け算のように数の大きさは変わりません。結果は常に 0 か 1 です。</p>
+<p>入力と結果の関係を一覧にした表を<strong>真理値表</strong>と呼びます。入力の組み合わせをすべて書き出すので、迷ったときに頼れる表です。</p>
+
+<h3>2. AND（論理積）: 両方そろったら 1</h3>
+<p>たとえば、オフィスの入口が「社員証をかざす（A）」と「暗証番号を入れる（B）」の両方が正しいときだけ開くとします。このように<strong>すべての条件が 1 のときだけ結果が 1</strong>になる演算が <strong>AND</strong> です。</p>
+<div class="table-wrap">
+<table>
+<caption>AND の真理値表（A AND B）</caption>
+<thead><tr><th scope="col">A（社員証）</th><th scope="col">B（暗証番号）</th><th scope="col">A AND B（扉が開く）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>覚え方は「どちらかが 0 なら、結果は 0」です。</p>
+
+<h3>3. OR（論理和）: どちらか一方でも 1</h3>
+<p>次に、非常口の扉が「非常ボタンが押された（A）」か「火災報知器が鳴った（B）」のどちらか一方でも起きたら開くとします。<strong>1 つでも 1 があれば結果が 1</strong>になる演算が <strong>OR</strong> です。</p>
+<div class="table-wrap">
+<table>
+<caption>OR の真理値表（A OR B）</caption>
+<thead><tr><th scope="col">A（非常ボタン）</th><th scope="col">B（火災報知器）</th><th scope="col">A OR B（扉が開く）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>覚え方は「どちらかが 1 なら、結果は 1」です。両方が 1 のときも結果は 1 になる点に注意してください。</p>
+
+<h3>4. NOT（否定）: 0 と 1 を入れ替える</h3>
+<p><strong>NOT</strong> は入力が 1 つだけで、0 を 1 に、1 を 0 に入れ替えます。たとえば「在室中（1）」のとき、「不在（NOT 在室中）」は 0 です。</p>
+<div class="table-wrap">
+<table>
+<caption>NOT の真理値表（NOT A）</caption>
+<thead><tr><th scope="col">A（在室中）</th><th scope="col">NOT A（不在）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>5. おまけ: XOR（排他的論理和）</h3>
+<p><strong>XOR</strong> は「2 つの入力が<strong>異なるときだけ 1</strong>」になる演算です。廊下の両端に付いた 2 つのスイッチで 1 つの照明を操作する仕組みが例です。どちらのスイッチを切り替えても、照明の点灯と消灯が入れ替わります。</p>
+<div class="table-wrap">
+<table>
+<caption>XOR の真理値表（A XOR B）</caption>
+<thead><tr><th scope="col">A</th><th scope="col">B</th><th scope="col">A XOR B</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p>OR との違いは、両方が 1 のとき OR は 1、XOR は 0 になる点だけです。</p>
+
+<h3>6. 2進数どうしのビット演算</h3>
+<p>2進数の 1 桁を<strong>ビット</strong>と呼びます。2 つの 2進数に論理演算をかけるときは、<strong>同じ位置のビットどうしを 1 桁ずつ</strong>計算します。桁をまたぐ繰り上がりはありません。</p>
+
+<h4>例1: 2 桁どうし（<code>10</code> と <code>11</code>）</h4>
+<div class="table-wrap">
+<table>
+<caption>10 と 11 を 1 桁ずつ演算する</caption>
+<thead><tr><th scope="col">演算</th><th scope="col">左の桁</th><th scope="col">右の桁</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><th scope="row">AND</th><td>1 AND 1 = 1</td><td>0 AND 1 = 0</td><td><code>10</code></td></tr>
+<tr><th scope="row">OR</th><td>1 OR 1 = 1</td><td>0 OR 1 = 1</td><td><code>11</code></td></tr>
+<tr><th scope="row">XOR</th><td>1 XOR 1 = 0</td><td>0 XOR 1 = 1</td><td><code>01</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>NOT は 1 つの数に対して、各桁を入れ替えます。<code>10</code> の NOT は、1 を 0 に、0 を 1 にして <code>01</code> です。</p>
+
+<h4>例2: 4 桁どうし（<code>1100</code> と <code>1010</code>）</h4>
+<p>桁がそろうように縦に並べて、1 桁ずつ見ます。</p>
+<div class="table-wrap">
+<table>
+<caption>1100 と 1010 を 1 桁ずつ演算する</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">左端</th><th scope="col">左から 2 桁目</th><th scope="col">左から 3 桁目</th><th scope="col">右端</th></tr></thead>
+<tbody>
+<tr><th scope="row">1100</th><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">1010</th><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">AND</th><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">OR</th><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">XOR</th><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p>結果は、AND が <code>1000</code>（10進数の 8）、OR が <code>1110</code>（10進数の 14）、XOR が <code>0110</code>（10進数の 6）です。</p>
+<p class="note">AND は「必要なビットだけを取り出す」、OR は「特定のビットを 1 にする」といった使い方があります。たとえば <code>1100</code> に <code>0100</code> を AND すると <code>0100</code> となり、左から 2 桁目だけが残ります。</p>
+
+<h3>7. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 2進数の <code>1011</code> と <code>0110</code> を AND した結果を、2進数で答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>0010</strong></p>
+<p>左の桁から順に、1 AND 0 = 0、0 AND 1 = 0、1 AND 1 = 1、1 AND 0 = 0 です。並べると 0010 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 2進数の <code>1010</code> と <code>0110</code> を XOR した結果を、2進数で答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>1100</strong></p>
+<p>左の桁から順に、1 XOR 0 = 1、0 XOR 1 = 1、1 XOR 1 = 0、0 XOR 0 = 0 です。XOR は「異なるときだけ 1」なので、同じ桁の 1 と 1、0 と 0 は 0 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> A = 1、B = 0 のとき、A AND B、A OR B、A XOR B、NOT B の値をそれぞれ答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>A AND B = 0、A OR B = 1、A XOR B = 1、NOT B = 1</strong></p>
+<p>AND は両方が 1 のときだけ 1 なので 0 です。OR は一方が 1 なので 1 です。XOR は 2 つが異なるので 1 です。NOT B は B の 0 を入れ替えて 1 です。</p>
+</details>
+</div>
+</section>
+
+<section class="chapter" aria-labelledby="ch3">
+<h2 id="ch3">第3章 割合・平均・確率・順列と組合せ</h2>
+<p class="chapter-lead">試験の計算問題でよく使う、基本の考え方を整理します。どれも小学校の算数の延長なので、1 つずつ手を動かして確かめてください。</p>
+
+<h3>1. 割合とパーセント</h3>
+<p><strong>割合</strong>は、「全体（もとにする量）に対して、その部分（比べる量）がどれだけか」を表す数です。式は次の 3 通りで、1 つ覚えれば残りも導けます。</p>
+<ul>
+<li>比べる量 = もとにする量 × 割合</li>
+<li>割合 = 比べる量 ÷ もとにする量</li>
+<li>もとにする量 = 比べる量 ÷ 割合</li>
+</ul>
+<p>割合は 0.24 のような小数で書くほか、100 倍して <strong>24%</strong>（パーセント）と書きます。たとえば 50 人のうち 12 人が電車通勤なら、12 ÷ 50 = 0.24 で、割合は 24% です。</p>
+
+<h4>割引と消費税の順序</h4>
+<p>定価 2,000 円の商品を「20% 引き」にして、消費税 10% を加えます。割引と税を<strong>割合（掛け算）</strong>で計算する場合、順序を入れ替えても結果は同じです。</p>
+<div class="table-wrap">
+<table>
+<caption>定価 2,000 円（20% 引き、消費税 10%）</caption>
+<thead><tr><th scope="col">順序</th><th scope="col">1 つ目の計算</th><th scope="col">2 つ目の計算</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><th scope="row">割引 → 税</th><td>2,000 × 0.8 = 1,600</td><td>1,600 × 1.1 = 1,760</td><td>1,760 円</td></tr>
+<tr><th scope="row">税 → 割引</th><td>2,000 × 1.1 = 2,200</td><td>2,200 × 0.8 = 1,760</td><td>1,760 円</td></tr>
+</tbody>
+</table>
+</div>
+<p>20% 引きは「80% 払う」ので 0.8 を掛け、税 10% の追加は「110% 払う」ので 1.1 を掛けます。</p>
+<p>一方、「500 円引き」のように<strong>金額で引く</strong>場合は、順序によって結果が変わります。</p>
+<ul>
+<li>500 円引き → 税: 2,000 − 500 = 1,500、1,500 × 1.1 = 1,650 円</li>
+<li>税 → 500 円引き: 2,000 × 1.1 = 2,200、2,200 − 500 = 1,700 円</li>
+</ul>
+<p class="note">「20% 値上げしてから 20% 値下げ」は、元の値段に戻りません。1,000 円なら、1,000 × 1.2 = 1,200 円、1,200 × 0.8 = 960 円になります。2 回目の 20% は、1,000 円ではなく 1,200 円に対する割合だからです。</p>
+
+<h3>2. 平均と加重平均</h3>
+<p><strong>平均</strong>は、全部の値を足して、個数で割った値です。4 人の点数が 60、70、80、90 のとき、合計は 60 + 70 + 80 + 90 = 300、平均は 300 ÷ 4 = <strong>75</strong> 点です。</p>
+<p><strong>加重平均</strong>は、値ごとに「重み（重要度）」が違うときの平均です。重みを掛けて足し、重みの合計で割ります。</p>
+<p>たとえば、成績が「中間テストが 30%、期末テストが 70%」で決まるとします。中間が 60 点、期末が 80 点なら、次のように計算します。</p>
+<ul>
+<li>60 × 0.3 = 18</li>
+<li>80 × 0.7 = 56</li>
+<li>18 + 56 = <strong>74</strong> 点</li>
+</ul>
+<p>重みを無視した単純な平均 (60 + 80) ÷ 2 = 70 とは異なります。期末テストの重みが大きい分だけ、80 点に近づいています。</p>
+
+<h3>3. 確率</h3>
+<p><strong>確率</strong>は、「ある出来事が起こる場合の数 ÷ 全部の場合の数」で求めます。どの場合も同じ程度に起こりやすいことが前提です。</p>
+<p>サイコロ 1 個を振ります。全部の場合は 1〜6 の 6 通りです。「偶数が出る」のは 2、4、6 の 3 通りなので、確率は 3 ÷ 6 = 1/2 です。</p>
+<p>サイコロ 2 個の場合は、全部で 6 × 6 = 36 通りです。「目の和が 7」になるのは、次の 6 通りです。</p>
+<p>（1, 6）（2, 5）（3, 4）（4, 3）（5, 2）（6, 1）</p>
+<p>確率は 6 ÷ 36 = 1/6 です。</p>
+
+<h4>排反と独立</h4>
+<p>2 つの出来事の関係には、よく使う 2 つの型があります。</p>
+<ul>
+<li><strong>排反</strong>: 同時には起こらない関係です。このとき「どちらかが起こる確率」は<strong>足し算</strong>になります。サイコロ 1 個で「1 が出る」と「2 が出る」は同時に起こりません。1 か 2 が出る確率は 1/6 + 1/6 = 2/6 = 1/3 です。</li>
+<li><strong>独立</strong>: 一方の結果が、もう一方に影響しない関係です。このとき「両方が起こる確率」は<strong>掛け算</strong>になります。サイコロを 2 個振って、どちらも 1 が出る確率は 1/6 × 1/6 = 1/36 です。</li>
+</ul>
+<p>「または」は足し算（排反の場合）、「かつ」は掛け算（独立の場合）と対応づけると覚えやすくなります。</p>
+
+<h3>4. 順列と組合せ</h3>
+<p>いくつかの中から選ぶとき、<strong>順番を区別するか</strong>で数え方が変わります。</p>
+<ul>
+<li><strong>順列</strong>: 順番を区別します。「委員長と副委員長」のように、役割が違う選び方です。</li>
+<li><strong>組合せ</strong>: 順番を区別しません。「2 人の当番」のように、誰が選ばれたかだけが問題の選び方です。</li>
+</ul>
+<p>A、B、C の 3 人から 2 人を選ぶ場合を、すべて書き出します。</p>
+<div class="table-wrap">
+<table>
+<caption>3 人（A、B、C）から 2 人を選ぶ</caption>
+<thead><tr><th scope="col">数え方</th><th scope="col">書き出し</th><th scope="col">通り数</th></tr></thead>
+<tbody>
+<tr><th scope="row">順列（順番を区別）</th><td>AB、BA、AC、CA、BC、CB</td><td>6 通り</td></tr>
+<tr><th scope="row">組合せ（順番を区別しない）</th><td>AB、AC、BC</td><td>3 通り</td></tr>
+</tbody>
+</table>
+</div>
+<p>順列は、1 人目の選び方が 3 通り、2 人目が残りの 2 通りなので、3 × 2 = 6 通りと計算できます。組合せは、順列の 6 通りのうち、AB と BA のように並びだけが違うものを同じとみなすので、2 人の並べ方 2 通り（2 × 1）で割って 6 ÷ 2 = 3 通りです。</p>
+<p>もう少し大きい例として、5 人から 3 人を選びます。</p>
+<ul>
+<li>順列: 5 × 4 × 3 = 60 通り</li>
+<li>組合せ: 3 人の並べ方は 3 × 2 × 1 = 6 通りなので、60 ÷ 6 = <strong>10</strong> 通り</li>
+</ul>
+
+<h3>5. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 定価 3,000 円の商品を 30% 引きにして、消費税 10% を加えると、いくらになりますか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>2,310 円</strong></p>
+<p>30% 引きは 70% 払うので、3,000 × 0.7 = 2,100 円です。税 10% を加えるので、2,100 × 1.1 = 2,310 円になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> サイコロ 2 個を振って、目の和が 5 になる確率を、分数で答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>1/9</strong></p>
+<p>全部の場合は 6 × 6 = 36 通りです。和が 5 になるのは（1, 4）（2, 3）（3, 2）（4, 1）の 4 通りです。4 ÷ 36 = 1/9 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> A、B、C、D の 4 人から 2 人を選ぶとき、(a) 順番を区別しない選び方（組合せ）と、(b) 順番を区別する選び方（順列）は、それぞれ何通りですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>(a) 6 通り、(b) 12 通り</strong></p>
+<p>(a) は AB、AC、AD、BC、BD、CD の 6 通りです。(b) は 1 人目が 4 通り、2 人目が残りの 3 通りなので、4 × 3 = 12 通りです。組合せの 6 通りに、並べ方 2 通りを掛けた数 6 × 2 = 12 とも一致します。</p>
+</details>
+</div>
+</section>
+
+<section class="chapter" aria-labelledby="ch4">
+<h2 id="ch4">第4章 情報量の単位と容量の計算</h2>
+<p class="chapter-lead">データの大きさや通信の速さを表す単位を整理し、画像ファイルの大きさや転送にかかる時間を計算できるようにします。</p>
+
+<h3>1. bit と byte</h3>
+<p><strong>ビット（bit）</strong>は、情報の最小単位で、0 か 1 の 1 桁分です。第1章で見た 2進数の 1 桁が、1 ビットにあたります。</p>
+<p>ビットだけでは小さすぎるので、8 ビットをまとめて <strong>1 バイト（byte）</strong>と呼びます。</p>
+<p>1 byte = 8 bit です。1 バイトでは 2 の 8 乗、つまり 2 を 8 回掛けた 256 通りの値（0〜255）を表せます。英数字 1 文字が、およそ 1 バイトです。</p>
+
+<h3>2. KB・MB・GB・TB</h3>
+<p>バイトが大きくなると、<strong>KB（キロバイト）、MB（メガバイト）、GB（ギガバイト）、TB（テラバイト）</strong>と呼び方が変わります。</p>
+<div class="table-wrap">
+<table>
+<caption>情報量の単位（1000 倍ごとに上がる場合）</caption>
+<thead><tr><th scope="col">単位</th><th scope="col">読み方</th><th scope="col">大きさ</th></tr></thead>
+<tbody>
+<tr><td>1 KB</td><td>キロバイト</td><td>1,000 byte</td></tr>
+<tr><td>1 MB</td><td>メガバイト</td><td>1,000 KB = 1,000,000 byte</td></tr>
+<tr><td>1 GB</td><td>ギガバイト</td><td>1,000 MB = 1,000,000,000 byte</td></tr>
+<tr><td>1 TB</td><td>テラバイト</td><td>1,000 GB = 1,000,000,000,000 byte</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note"><strong>1000 倍か 1024 倍か:</strong> コンピュータは 2進数で動くので、昔から 1 KB = 1,024 byte（2 の 10 乗）とする習慣もあります。そのため、1000 基準と 1024 基準の 2 通りが存在します。この講座では、計算を分かりやすくするために <strong>1 KB = 1,000 byte（1000 基準）</strong>を使い、例題でも明記します。試験では、問題文に「1 KB = 1,024 byte とする」などの指示があるので、<strong>必ず問題文の指示に従って</strong>ください。</p>
+
+<h3>3. 接頭語（k、M、G、T と m、μ、n、p）</h3>
+<p>KB の「K（キロ）」のように、単位の前に付けて大きさの倍率を表す語を<strong>接頭語</strong>と呼びます。バイト以外にも、周波数（Hz）、長さ（m）、時間（秒）などに共通して使います。</p>
+<div class="table-wrap">
+<table>
+<caption>大きい方の接頭語</caption>
+<thead><tr><th scope="col">記号</th><th scope="col">読み方</th><th scope="col">倍率</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>k</td><td>キロ</td><td>1,000 倍（10<sup>3</sup>）</td><td>1 kHz = 1,000 Hz</td></tr>
+<tr><td>M</td><td>メガ</td><td>100 万倍（10<sup>6</sup>）</td><td>1 MHz = 1,000,000 Hz</td></tr>
+<tr><td>G</td><td>ギガ</td><td>10 億倍（10<sup>9</sup>）</td><td>1 GHz = 1,000,000,000 Hz</td></tr>
+<tr><td>T</td><td>テラ</td><td>1 兆倍（10<sup>12</sup>）</td><td>1 TB = 10<sup>12</sup> byte</td></tr>
+</tbody>
+</table>
+</div>
+<p>反対に、とても小さい量を表す接頭語もあります。これを<strong>補助単位</strong>と呼ぶことがあります。処理時間や遅延の長さで使います。</p>
+<div class="table-wrap">
+<table>
+<caption>小さい方の接頭語</caption>
+<thead><tr><th scope="col">記号</th><th scope="col">読み方</th><th scope="col">倍率</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>m</td><td>ミリ</td><td>1000 分の 1（10<sup>-3</sup>）</td><td>1 ms = 0.001 秒</td></tr>
+<tr><td>μ</td><td>マイクロ</td><td>100 万分の 1（10<sup>-6</sup>）</td><td>1 μs = 0.000001 秒</td></tr>
+<tr><td>n</td><td>ナノ</td><td>10 億分の 1（10<sup>-9</sup>）</td><td>1 ns = 0.000000001 秒</td></tr>
+<tr><td>p</td><td>ピコ</td><td>1 兆分の 1（10<sup>-12</sup>）</td><td>1 ps = 10<sup>-12</sup> 秒</td></tr>
+</tbody>
+</table>
+</div>
+<p>隣り合う接頭語は 1000 倍ずつ違います。たとえば 1 μs（マイクロ秒）は 1,000 ns（ナノ秒）、1 ms（ミリ秒）は 1,000 μs です。</p>
+
+<h3>4. ファイル容量の計算</h3>
+<h4>画像の容量: ピクセル数 × 色深度</h4>
+<p>デジタル画像は、<strong>ピクセル（画素）</strong>と呼ぶ小さな点を縦横に並べたものです。1 つのピクセルの色を表すのに使うビット数を<strong>色深度</strong>と呼びます。色深度が 8 ビットなら 2 の 8 乗で 256 色、24 ビットなら 2 の 24 乗で 16,777,216 色を表せます。</p>
+<p>画像の容量は、次の手順で求めます。</p>
+<ol>
+<li>ピクセル数を求める（横 × 縦）</li>
+<li>全体のビット数を求める（ピクセル数 × 色深度）</li>
+<li>8 で割って、バイトにする</li>
+<li>必要に応じて、KB や MB に直す</li>
+</ol>
+<p>例: 横 1,000 × 縦 800 ピクセル、色深度 24 ビットの画像（圧縮しない場合）を求めます。</p>
+<ul>
+<li>1: 1,000 × 800 = 800,000 ピクセル</li>
+<li>2: 800,000 × 24 = 19,200,000 ビット</li>
+<li>3: 19,200,000 ÷ 8 = 2,400,000 バイト</li>
+<li>4: 2,400,000 ÷ 1,000 = 2,400 KB、さらに 1,000 で割って <strong>2.4 MB</strong>（1000 基準）</li>
+</ul>
+
+<h4>転送時間 = 容量 ÷ 速度</h4>
+<p>通信の速さは、1 秒間に送れる<strong>ビット数</strong>で表します。単位は bps（bit per second）で、Mbps は 1 秒あたり 100 万ビットです。これに対して、ファイルの大きさはバイトで表します。<strong>ビットとバイトを取り違えるのが典型的なミスです。</strong></p>
+<p>上の画像（2.4 MB）を、速度 8 Mbps の回線で送る場合の転送時間を求めます。</p>
+<ol>
+<li>容量をビットにそろえる: 2.4 MB × 8 = 19.2 Mbit（メガビット）</li>
+<li>容量 ÷ 速度: 19.2 Mbit ÷ 8 Mbps = <strong>2.4 秒</strong></li>
+</ol>
+<p>バイトのまま 2.4 ÷ 8 = 0.3 秒と計算すると、8 倍も短い誤った答えになります。</p>
+<p>回線の速度が最大の 80% しか出ない（実効速度が 80%）場合は、実効速度が 8 × 0.8 = 6.4 Mbps になります。転送時間は 19.2 ÷ 6.4 = <strong>3 秒</strong>です。</p>
+
+<h3>5. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。計算は 1000 基準で行います。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 3 MB は何 KB で、何バイトで、何ビットですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>3,000 KB、3,000,000 バイト、24,000,000 ビット</strong></p>
+<p>1 MB = 1,000 KB なので、3 × 1,000 = 3,000 KB です。1 KB = 1,000 バイトなので、3,000 × 1,000 = 3,000,000 バイトです。1 バイト = 8 ビットなので、3,000,000 × 8 = 24,000,000 ビットになります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 横 640 × 縦 480 ピクセル、色深度 8 ビットの画像（圧縮しない）は、何バイトですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>307,200 バイト</strong></p>
+<p>ピクセル数は 640 × 480 = 307,200 です。ビット数は 307,200 × 8 = 2,457,600 ビットです。8 で割ると 2,457,600 ÷ 8 = 307,200 バイトになります。色深度が 8 ビット（1 バイト）なので、ピクセル数と同じ値になるのは自然な結果です。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> 50 MB のファイルを、20 Mbps の回線で送ります。転送時間は何秒ですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>20 秒</strong></p>
+<p>速度の単位がビットなので、容量をビットにそろえます。50 MB × 8 = 400 Mbit です。400 Mbit ÷ 20 Mbps = 20 秒になります。50 ÷ 20 = 2.5 秒としたら、ビットとバイトの取り違えです。</p>
+</details>
+</div>
+</section>
+
+<section class="chapter" aria-labelledby="ch5">
+<h2 id="ch5">第5章 頻出計算の型（稼働率・待ち行列・損益分岐点）</h2>
+<p class="chapter-lead">試験では、似た形の計算問題が繰り返し出ます。ここでは「型」として手順を覚えましょう。型を知っていれば、数字が変わっても同じ順序で解けます。</p>
+
+<h3>1. 稼働率</h3>
+<p><strong>稼働率</strong>とは、システムが「使える状態」にある時間の割合です。0〜1 の小数か、パーセントで表します。稼働率が 0.9 なら、全体の 9 割の時間は使えるということです。</p>
+
+<h4>MTBF と MTTR</h4>
+<ul>
+<li><strong>MTBF</strong>（平均故障間隔）: 故障が直ってから、次に故障するまでの平均時間です。長いほど壊れにくいと言えます。</li>
+<li><strong>MTTR</strong>（平均修理時間）: 故障してから、直るまでの平均時間です。短いほど復旧が早いと言えます。</li>
+</ul>
+<p>稼働している時間が MTBF、止まっている時間が MTTR なので、1 周期は「MTBF + MTTR」です。そのため稼働率は次の式になります。</p>
+<p><strong>稼働率 = MTBF ÷ (MTBF + MTTR)</strong></p>
+<p>例: MTBF が 90 時間、MTTR が 10 時間の装置の稼働率を求めます。</p>
+<ol>
+<li>MTBF + MTTR = 90 + 10 = 100</li>
+<li>MTBF ÷ 100 = 90 ÷ 100 = <strong>0.9</strong>（90%）</li>
+</ol>
+
+<h4>直列の稼働率（全部が動く必要がある）</h4>
+<p>装置 A と B がつながっていて、<strong>両方が動いているときだけ</strong>システムが使える構成を直列と呼びます。稼働率は掛け算です。</p>
+<p>解き方の手順は次のとおりです。</p>
+<ol>
+<li>構成が直列か並列かを見分ける</li>
+<li>直列なら、各装置の稼働率を掛ける</li>
+<li>答えが元の稼働率より小さくなることを確認する</li>
+</ol>
+<p>例: 稼働率が A = 0.9、B = 0.8 のとき、0.9 × 0.8 = <strong>0.72</strong> です。直列にすると、どの装置よりも稼働率は下がります。</p>
+
+<h4>並列の稼働率（どれか 1 つ動けばよい）</h4>
+<p>装置 A と B が並んでいて、<strong>どちらか一方でも動いていれば</strong>システムが使える構成を並列と呼びます。「両方が止まっている」場合だけが使えない状態なので、そこから逆算します。</p>
+<p>解き方の手順は次のとおりです。</p>
+<ol>
+<li>各装置が止まっている確率（故障率）を出す: 1 − 稼働率</li>
+<li>全部が同時に止まる確率を出す: 故障率どうしを掛ける</li>
+<li>1 から引く: 1 − 手順 2 の値</li>
+</ol>
+<p>例: A = 0.9、B = 0.8 のとき、次のように計算します。</p>
+<ul>
+<li>手順 1: A の故障率は 1 − 0.9 = 0.1、B の故障率は 1 − 0.8 = 0.2</li>
+<li>手順 2: 両方止まる確率は 0.1 × 0.2 = 0.02</li>
+<li>手順 3: 1 − 0.02 = <strong>0.98</strong></li>
+</ul>
+<p>並列にすると、どの装置よりも稼働率が上がります。</p>
+<div class="table-wrap">
+<table>
+<caption>A = 0.9、B = 0.8 の場合の比較</caption>
+<thead><tr><th scope="col">構成</th><th scope="col">考え方</th><th scope="col">稼働率</th></tr></thead>
+<tbody>
+<tr><th scope="row">直列</th><td>0.9 × 0.8</td><td>0.72</td></tr>
+<tr><th scope="row">並列</th><td>1 − (1 − 0.9) × (1 − 0.8)</td><td>0.98</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">直列と並列が組み合わさった構成は、並列の部分を先に 1 つの装置とみなして計算し、あとで直列として掛けます。</p>
+
+<h3>2. 待ち行列（概念のみ）</h3>
+<p>窓口に客が並び、順番に処理されるような仕組みを<strong>待ち行列</strong>と呼びます。ATM、サーバへの処理要求、プリンタの印刷待ちなどが同じ形です。この講座では、計算はせず、用語の意味だけを押さえます。</p>
+<ul>
+<li><strong>到着率</strong>: 単位時間あたりに、新しく到着する客（要求）の数です。「1 分あたり何人来るか」にあたります。</li>
+<li><strong>サービス率</strong>: 単位時間あたりに、窓口が処理できる客（要求）の数です。「1 分あたり何人さばけるか」にあたります。</li>
+</ul>
+<p>到着率がサービス率より小さければ、行列が安定して、長くなり続けることはありません。到着率がサービス率に近づくほど、待ち時間は急激に長くなります。到着率がサービス率を上回ると、行列は伸び続けます。</p>
+<p>窓口の混み具合を表す「利用率」や平均待ち時間の式は、試験でも出ることがあります。必要になった段階で、あらためて学習してください。</p>
+
+<h3>3. 損益分岐点（式の型のみ）</h3>
+<p><strong>損益分岐点</strong>とは、売上と費用がちょうど等しくなり、利益が 0 になる点です。これを超えて売れると黒字、下回ると赤字になります。</p>
+<p>式の型は次のとおりです。</p>
+<ul>
+<li>売上 = 単価 × 販売数量</li>
+<li>費用 = 固定費 + 変動費</li>
+<li>変動費 = 1 個あたりの変動費 × 販売数量</li>
+<li>利益 = 売上 − 費用</li>
+</ul>
+<p><strong>固定費</strong>は、売れた数に関係なくかかる費用（家賃、正社員の給与など）です。<strong>変動費</strong>は、売れた数に比例して増える費用（材料費など）です。</p>
+<p>解き方の手順は次のとおりです。</p>
+<ol>
+<li>売上、固定費、変動費を、販売数量を文字（x など）にして式に書く</li>
+<li>「売上 = 費用」の式を立てる</li>
+<li>x について解いて、損益分岐点の数量を求める</li>
+</ol>
+<p>この講座では、数値を使った計算は扱いません。問題文で「固定費」「変動費」の区別と、問題が求めているもの（数量か、売上高か）をまず読み取ってください。</p>
+
+<h3>4. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> MTBF が 200 時間、MTTR が 50 時間の装置の稼働率を求めてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>0.8</strong>（80%）</p>
+<p>MTBF + MTTR = 200 + 50 = 250 です。稼働率 = 200 ÷ 250 = 0.8 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 稼働率が 0.95 の装置 A と、0.9 の装置 B があります。(a) 直列につないだ場合、(b) 並列につないだ場合の稼働率を求めてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>(a) 0.855、(b) 0.995</strong></p>
+<p>(a) 直列は掛け算なので、0.95 × 0.9 = 0.855 です。(b) 並列は、A の故障率が 1 − 0.95 = 0.05、B の故障率が 1 − 0.9 = 0.1 なので、両方止まる確率は 0.05 × 0.1 = 0.005 です。1 − 0.005 = 0.995 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> 稼働率 0.8 の装置 B を 2 台並列につないだ部分を作り、その部分を稼働率 0.9 の装置 A と直列につなぎます。システム全体の稼働率を求めてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>0.864</strong></p>
+<p>先に並列の部分を計算します。B の故障率は 1 − 0.8 = 0.2 で、2 台とも止まる確率は 0.2 × 0.2 = 0.04、並列部分の稼働率は 1 − 0.04 = 0.96 です。これと A を直列にするので、0.9 × 0.96 = 0.864 になります。</p>
+</details>
+</div>
+</section>
+
+
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <p class="disclaimer">本サイトは個人が制作した非公式の学習サイトで、IPA（情報処理推進機構）とは関係ありません。出題範囲は IPA のシラバス Ver.6.5 を基準にしています。内容に誤りがある可能性があります。</p>
+  </div>
+</footer>
+
+<script src="assets/js/storage.js"></script>
+<script src="assets/js/progress.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/radix.js"></script><script src="assets/js/primer.js"></script>
+</body>
+</html>

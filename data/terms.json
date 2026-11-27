@@ -13,7 +13,7 @@
       "t003",
       "t006"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t002",
@@ -28,7 +28,7 @@
       "t001",
       "t003"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t003",
@@ -44,7 +44,7 @@
       "t002",
       "t006"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t004",
@@ -59,7 +59,7 @@
       "t009",
       "t010"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t005",
@@ -74,7 +74,7 @@
       "t010",
       "t027"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t006",
@@ -92,7 +92,7 @@
       "t001",
       "t003"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t007",
@@ -107,7 +107,7 @@
       "t001",
       "t024"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t008",
@@ -122,7 +122,7 @@
       "t001",
       "t006"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t009",
@@ -137,7 +137,7 @@
       "t004",
       "t010"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t010",
@@ -155,7 +155,7 @@
       "t004",
       "t005"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t011",
@@ -170,7 +170,7 @@
       "t012",
       "t013"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t012",
@@ -189,7 +189,7 @@
       "t013",
       "t014"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t013",
@@ -204,7 +204,7 @@
       "t012",
       "t014"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t014",
@@ -219,7 +219,7 @@
       "t012",
       "t013"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t015",
@@ -234,7 +234,7 @@
       "t016",
       "t017"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t016",
@@ -252,7 +252,7 @@
       "t015",
       "t017"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t017",
@@ -267,7 +267,7 @@
       "t015",
       "t016"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t018",
@@ -282,7 +282,7 @@
       "t019",
       "t020"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t019",
@@ -300,7 +300,7 @@
       "t018",
       "t020"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t020",
@@ -315,7 +315,7 @@
       "t018",
       "t019"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t021",
@@ -333,7 +333,7 @@
       "t022",
       "t023"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t022",
@@ -352,7 +352,7 @@
       "t021",
       "t023"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t023",
@@ -370,7 +370,7 @@
       "t021",
       "t022"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t024",
@@ -385,7 +385,7 @@
       "t007",
       "t023"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t025",
@@ -400,7 +400,7 @@
       "t026",
       "t029"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t026",
@@ -415,7 +415,7 @@
       "t025",
       "t029"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t027",
@@ -430,7 +430,7 @@
       "t005",
       "t030"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t028",
@@ -445,7 +445,7 @@
       "t023",
       "t029"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t029",
@@ -460,7 +460,7 @@
       "t026",
       "t028"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   },
   {
     "id": "t030",
@@ -475,6 +475,6 @@
       "t027",
       "t028"
     ],
-    "review_status": "draft"
+    "review_status": "reviewed"
   }
 ]

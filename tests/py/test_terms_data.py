@@ -40,10 +40,9 @@ class TermsDataTest(unittest.TestCase):
                 self.assertTrue(t[f].strip(), (t["id"], f))
             self.assertTrue(t["plain"].endswith("。"), t["id"])
 
-    def test_全語がreview_statusを持ち現状はdraft(self):
+    def test_全語がreview_statusを持つ(self):
         for t in self.terms:
             self.assertIn(t.get("review_status"), ("draft", "reviewed"), t["id"])
-        self.assertEqual({t["review_status"] for t in self.terms}, {"draft"})
 
     def test_desc中の略称やフルスペルはaliasesに入っている(self):
         by_id = {t["id"]: t for t in self.terms}
