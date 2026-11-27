@@ -26,6 +26,22 @@ file_size の契約:
 break_even の契約:
   calc_args = {"price": 1000, "variable_cost": 600, "fixed_cost": 800000}
   損益分岐点の販売数量 = fixed_cost / (price - variable_cost)。price <= variable_cost は ValueError。
+
+base_add の契約:
+  calc_args = {"text_a": "3A", "text_b": "1F", "base": 16}
+  2 数を base 進数として解釈して足し、base 進数の文字列(英大文字)にして、
+  strip した選択肢と完全一致する index を返す。一致なしは ValueError。
+
+cpu_mips の契約:
+  calc_args = {"clock_mhz": 2000, "cpi": 4}   MIPS = clock_mhz / cpi（cpi は 1 命令あたりの平均クロック数、0 以下は ValueError）。数値比較系の共通ルール。
+
+storage_count の契約:
+  calc_args = {"total": 16000, "each": 3}   個数 = floor(total / each)（単位は呼び出し側でそろえる）。数値比較系の共通ルール。
+
+raid_capacity の契約:
+  calc_args = {"level": 5, "disks": 4, "size": 2}   使える容量 = RAID0: disks*size、RAID1: disks/2*size（disks は偶数）、
+  RAID5: (disks-1)*size（disks>=3）、RAID6: (disks-2)*size（disks>=4）、RAID10: disks/2*size（disks は 4 以上の偶数）。
+  それ以外の level や条件違反は ValueError。数値比較系の共通ルール。
 """
 import math
 import re
@@ -106,10 +122,54 @@ def break_even(q):
     return _match_number(q, a["fixed_cost"] / margin)
 
 
+def base_add(q):
+    a = q["calc_args"]
+    base = a["base"]
+    result = _to_base(int(a["text_a"], base) + int(a["text_b"], base), base)
+    for i, c in enumerate(q["choices"]):
+        if str(c).strip() == result:
+            return i
+    raise ValueError(f"加算結果 {result} に一致する選択肢がない")
+
+
+def cpu_mips(q):
+    a = q["calc_args"]
+    if a["cpi"] <= 0:
+        raise ValueError("cpi は正でなければならない")
+    return _match_number(q, a["clock_mhz"] / a["cpi"])
+
+
+def storage_count(q):
+    a = q["calc_args"]
+    return _match_number(q, a["total"] // a["each"])
+
+
+def raid_capacity(q):
+    a = q["calc_args"]
+    lv, n, s = a["level"], a["disks"], a["size"]
+    if lv == 0 and n >= 2:
+        cap = n * s
+    elif lv == 1 and n >= 2 and n % 2 == 0:
+        cap = n // 2 * s
+    elif lv == 5 and n >= 3:
+        cap = (n - 1) * s
+    elif lv == 6 and n >= 4:
+        cap = (n - 2) * s
+    elif lv == 10 and n >= 4 and n % 2 == 0:
+        cap = n // 2 * s
+    else:
+        raise ValueError(f"未対応の RAID 構成 level={lv} disks={n}")
+    return _match_number(q, cap)
+
+
 CHECKS = {
     "base_convert": base_convert,
     "availability_series_parallel": availability_series_parallel,
     "availability_mtbf": availability_mtbf,
     "file_size": file_size,
     "break_even": break_even,
+    "base_add": base_add,
+    "cpu_mips": cpu_mips,
+    "storage_count": storage_count,
+    "raid_capacity": raid_capacity,
 }
