@@ -38,10 +38,9 @@
   if (typeof document === 'undefined') return;
   var dataEl = document.getElementById('itp-data');
   var app = document.getElementById('practice-app');
-  if (!dataEl || !app || !ITP.store || !ITP.recordAnswer) return;
+  if (!dataEl || !app || !ITP.store || !ITP.recordAnswer || !ITP.qview) return;
 
   var SESSION_SIZE = 10;
-  var MARKS = ['ア', 'イ', 'ウ', 'エ'];
   var data = JSON.parse(dataEl.textContent);
   var allQuestions = data.questions || [];
   var termNames = {};
@@ -55,15 +54,15 @@
   var cardEl = $('practice-card'), stemEl = $('practice-stem'), figEl = $('practice-figure');
   var choicesEl = $('practice-choices'), fbEl = $('practice-feedback'), sumEl = $('practice-summary');
 
-  var session = [], idx = 0, correct = 0, answered = 0, missed = [], locked = false;
+  var session = [], idx = 0, correct = 0, answered = 0, missed = [];
   var startedAt = 0, timer = null;
+  var view = ITP.qview.create({
+    stemEl: stemEl, figEl: figEl, choicesEl: choicesEl, fbEl: fbEl, termNames: termNames,
+    onAnswer: onAnswer, onNext: onNext,
+    nextLabel: function () { return idx + 1 >= session.length ? '結果を見る' : '次へ'; }
+  });
 
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
+  var el = ITP.qview.el;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function renderTime() {
     var s = Math.floor((Date.now() - startedAt) / 1000);
@@ -129,90 +128,23 @@
 
   function showQuestion() {
     var q = session[idx];
-    locked = false;
     progressEl.textContent = '第 ' + (idx + 1) + ' 問 / ' + session.length + ' 問';
     cardEl.hidden = false;
-    stemEl.textContent = q.q;
-    figEl.textContent = '';
-    if (q.figure) {
-      /* figure は作者管理データ。ビルド時に schema で <script>・on*=・javascript: 等を禁止済み。 */
-      figEl.innerHTML = q.figure;
-      figEl.setAttribute('role', 'img');
-      figEl.setAttribute('aria-label', q.figure_alt || '図');
-      figEl.hidden = false;
-    } else {
-      figEl.removeAttribute('role');
-      figEl.removeAttribute('aria-label');
-      figEl.hidden = true;
-    }
-    choicesEl.textContent = '';
-    fbEl.hidden = true;
-    fbEl.textContent = '';
-    q.choices.forEach(function (c, i) {
-      var li = el('li');
-      var b = el('button', 'quiz-choice', MARKS[i] + '　' + c);
-      b.type = 'button';
-      b.addEventListener('click', function () { answer(i); });
-      li.appendChild(b);
-      choicesEl.appendChild(li);
-    });
+    view.show(q);
   }
 
-  function termLinks(q) {
-    var ids = (q.terms || []).filter(function (id) { return termNames[id]; });
-    if (!ids.length) return null;
-    var box = el('div');
-    box.appendChild(el('h3', null, '関連用語（用語集で確認）'));
-    var ul = el('ul', 'quiz-missed');
-    ids.forEach(function (id) {
-      var li = el('li');
-      var a = el('a', null, termNames[id]);
-      a.href = 'glossary.html#' + encodeURIComponent(id);
-      li.appendChild(a);
-      ul.appendChild(li);
-    });
-    box.appendChild(ul);
-    return box;
-  }
-
-  function answer(i) {
-    if (locked) return;
-    locked = true;
-    var q = session[idx];
-    var btns = choicesEl.querySelectorAll('button');
-    var ok = i === q.answer;
+  function onAnswer(ok, q) {
     answered++;
     if (ok) correct++; else missed.push(q);
     ITP.recordAnswer(ITP.store, q.id, ok);
-    for (var k = 0; k < btns.length; k++) {
-      btns[k].disabled = true;
-      if (k === q.answer) btns[k].classList.add('is-correct');
-      else if (k === i) btns[k].classList.add('is-wrong');
-    }
     renderAccuracy();
-    fbEl.textContent = '';
-    fbEl.appendChild(el('p', ok ? 'quiz-result ok' : 'quiz-result ng', ok ? '正解' : '不正解'));
-    fbEl.appendChild(el('p', null, '正解は ' + MARKS[q.answer] + '「' + q.choices[q.answer] + '」です。'));
-    fbEl.appendChild(el('h3', null, '解説'));
-    fbEl.appendChild(el('p', null, q.explanation));
-    if (!ok && q.wrong_notes && q.wrong_notes[i]) {
-      fbEl.appendChild(el('h3', null, '選んだ ' + MARKS[i] + ' について'));
-      fbEl.appendChild(el('p', null, q.wrong_notes[i]));
-    }
-    var links = termLinks(q);
-    if (links) fbEl.appendChild(links);
-    var last = idx + 1 >= session.length;
-    var next = el('button', 'quiz-next', last ? '結果を見る' : '次へ');
-    next.type = 'button';
-    next.addEventListener('click', function () {
-      if (last) { finish(); return; }
-      idx++;
-      showQuestion();
-      stemEl.focus();
-    });
-    fbEl.appendChild(next);
-    fbEl.hidden = false;
-    next.focus();
+  }
+
+  function onNext() {
+    if (idx + 1 >= session.length) { finish(); return; }
+    idx++;
+    showQuestion();
+    stemEl.focus();
   }
 
   function finish() {

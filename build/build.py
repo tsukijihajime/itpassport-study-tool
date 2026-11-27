@@ -111,7 +111,8 @@ def _practice_context(ctx):
     if not ctx["questions"]:
         return {"app": _PRACTICE_EMPTY, "page_scripts": ""}
     return {"app": _PRACTICE_APP,
-            "page_scripts": '<script src="assets/js/practice.js"></script>'}
+            "page_scripts": '<script src="assets/js/qview.js"></script>'
+                            '<script src="assets/js/practice.js"></script>'}
 
 
 def _practice_data(ctx):

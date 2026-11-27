@@ -126,6 +126,7 @@ class BuildSiteTest(unittest.TestCase):
         page = (root / "practice.html").read_text(encoding="utf-8")
         self.assertIn('id="practice-app"', page)
         self.assertIn("assets/js/practice.js", page)
+        self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/practice.js"))
         self.assertIn("問題文", page)
         self.assertIn("CPU", page)
         self.assertNotIn("使われない用語", page)
