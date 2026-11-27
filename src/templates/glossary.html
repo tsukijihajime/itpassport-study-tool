@@ -1,0 +1,37 @@
+<h1>用語集</h1>
+<p class="lead">ITパスポートによく出る用語を、やさしい言い換え付きで調べられます。「重要度」は暫定の目安です。</p>
+
+<div class="glossary">
+  <section class="glossary-list-pane" aria-label="用語の検索と一覧">
+    <div class="glossary-controls">
+      <label class="field">用語を検索
+        <input id="term-query" type="search" placeholder="例: ネットワーク、cpu" autocomplete="off">
+      </label>
+      <div class="field-row">
+        <label class="field">分野
+          <select id="term-domain">
+            <option value="">すべて</option>
+            <option value="strategy">ストラテジ系</option>
+            <option value="management">マネジメント系</option>
+            <option value="technology">テクノロジ系</option>
+          </select>
+        </label>
+        <label class="field">重要度
+          <select id="term-importance">
+            <option value="">すべて</option>
+            <option value="◎">◎</option>
+            <option value="○">○</option>
+            <option value="△">△</option>
+          </select>
+        </label>
+      </div>
+      <p id="term-count" class="muted" role="status" aria-live="polite"></p>
+    </div>
+    <ul id="term-list" class="term-list"></ul>
+  </section>
+  <section id="detail-pane" class="glossary-detail-pane" aria-label="用語の詳細">
+    <div id="term-detail" class="term-detail" hidden></div>
+    <p id="term-placeholder" class="muted">一覧から用語を選ぶと、ここに詳しい説明が表示されます。</p>
+  </section>
+</div>
+<noscript><p>用語集の表示には JavaScript が必要です。</p></noscript>

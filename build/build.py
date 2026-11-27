@@ -69,6 +69,10 @@ PAGES = [
          context=lambda ctx: {"page_scripts": '<script src="assets/js/home.js"></script>'}),
     Page("primer.html", "入門", "primer.html", context=_primer_context,
          is_available=lambda ctx: bool(ctx["primer_chapters"])),
+    Page("glossary.html", "用語集", "glossary.html",
+         context=lambda ctx: {"page_scripts": '<script src="assets/js/glossary.js"></script>'},
+         data=lambda ctx: ctx["terms"],
+         is_available=lambda ctx: bool(ctx["terms"])),
 ]
 
 

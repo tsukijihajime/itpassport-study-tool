@@ -16,7 +16,7 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html", "primer.html"):
+    for name in ("base.html", "index.html", "primer.html", "glossary.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
     (root / "data" / "primer").mkdir(parents=True)
@@ -77,6 +77,17 @@ class BuildSiteTest(unittest.TestCase):
         html = (root / "index.html").read_text(encoding="utf-8")
         self.assertIn("トップ", html)
         self.assertNotIn("用語集", html.split("<main")[0])
+
+    def test_用語があれば用語集ページを生成しnavに出す(self):
+        term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+        root = make_root(self.tmp, terms=[term])
+        self.assertEqual(B.build_site(root), 0)
+        page = (root / "glossary.html").read_text(encoding="utf-8")
+        self.assertIn('id="itp-data"', page)
+        self.assertIn('src="assets/js/glossary.js"', page)
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertIn("用語集", nav)
 
     def test_is_availableで非表示ページはnavにもファイルにも出ない(self):
         root = make_root(self.tmp)
