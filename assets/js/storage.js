@@ -39,9 +39,8 @@
       if (!b) {
         return Object.prototype.hasOwnProperty.call(mem, key) ? clone(mem[key]) : fallback;
       }
-      if (raw === null || raw === undefined) {
-        return Object.prototype.hasOwnProperty.call(mem, key) ? clone(mem[key]) : fallback;
-      }
+      // backend が使える間は backend が正。他タブが消したキーをメモリの古い値で復活させない。
+      if (raw === null || raw === undefined) return fallback;
       try { return JSON.parse(raw); } catch (e) { return fallback; }
     };
 
@@ -50,6 +49,13 @@
       mem[key] = JSON.parse(json);
       if (b) {
         try { b.setItem(PREFIX + key, json); } catch (e) { toMemory(); }
+      }
+    };
+
+    store.remove = function (key) {
+      delete mem[key];
+      if (b) {
+        try { b.removeItem(PREFIX + key); } catch (e) { toMemory(); }
       }
     };
 

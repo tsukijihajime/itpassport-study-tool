@@ -106,3 +106,49 @@ test('プローブのキーは残らない', () => {
   createStore(b);
   assert.strictEqual(b._m.size, 0);
 });
+
+test('remove: 存在しないキーの削除は例外なく何もしない', () => {
+  const b = fakeBackend({ removeItem(k) { this._m.delete(k); } });
+  const s = createStore(b);
+  s.remove('none');
+  assert.strictEqual(s.get('none', 'fb'), 'fb');
+  const m = createStore(null);
+  m.remove('none');
+  assert.strictEqual(m.get('none', 'fb'), 'fb');
+});
+
+test('remove: backend とメモリの両方から消える', () => {
+  const b = fakeBackend({ removeItem(k) { this._m.delete(k); } });
+  const s = createStore(b);
+  s.set('a', { x: 1 });
+  s.remove('a');
+  assert.strictEqual(b._m.has('itp:v1:a'), false);
+  assert.strictEqual(s.get('a', null), null);
+  assert.strictEqual(s.available, true);
+});
+
+test('remove: メモリ store（backend なし）でも消える', () => {
+  const s = createStore(null);
+  s.set('a', 1);
+  s.remove('a');
+  assert.strictEqual(s.get('a', null), null);
+});
+
+test('remove: removeItem が例外を投げたらメモリへ切替え、そのキーは消えている', () => {
+  const b = fakeBackend({ removeItem(k) { if (k === 'itp:v1:a') throw new Error('blocked'); this._m.delete(k); } });
+  const s = createStore(b);
+  s.set('a', 1);
+  s.set('keep', 2);
+  s.remove('a');
+  assert.strictEqual(s.available, false);
+  assert.strictEqual(s.get('a', null), null);
+  assert.strictEqual(s.get('keep', 0), 2);
+});
+
+test('get: backend 上で他タブがキーを消したら fallback（メモリの古い値で復活させない）', () => {
+  const b = fakeBackend({ removeItem(k) { this._m.delete(k); } });
+  const s = createStore(b);
+  s.set('exam', { id: 'x' });
+  b._m.delete('itp:v1:exam');
+  assert.strictEqual(s.get('exam', null), null);
+});
