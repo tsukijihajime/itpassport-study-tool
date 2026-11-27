@@ -13,7 +13,10 @@
     return out;
   }
 
-  var api = { reviewQuestions: reviewQuestions };
+  function reviewHeading(count) { return '復習する問題が ' + count + ' 問あります'; }
+  function reviewSummary(remain) { return 'あと ' + remain + ' 問が復習対象です。'; }
+
+  var api = { reviewQuestions: reviewQuestions, reviewHeading: reviewHeading, reviewSummary: reviewSummary };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -70,7 +73,7 @@
     idx = 0; correct = 0;
     emptyEl.hidden = true;
     sumEl.hidden = true;
-    headEl.textContent = '復習する問題が ' + list.length + ' 問あります';
+    headEl.textContent = reviewHeading(list.length);
     headEl.hidden = false;
     progressEl.hidden = false;
     showQuestion();
@@ -85,12 +88,13 @@
 
   function finish() {
     var remain = pending().length;
+    headEl.hidden = true; /* 終了サマリの残数と食い違わないよう隠す。続行時は start() が再表示 */
     cardEl.hidden = true;
     progressEl.textContent = '終了';
     sumEl.textContent = '';
     sumEl.appendChild(el('h2', null, '復習の結果'));
     sumEl.appendChild(el('p', 'quiz-score', correct + ' / ' + session.length + ' 問正解'));
-    sumEl.appendChild(el('p', null, 'あと ' + remain + ' 問が復習対象です。'));
+    sumEl.appendChild(el('p', null, reviewSummary(remain)));
     var focusEl;
     if (remain > 0) {
       focusEl = el('button', 'quiz-next', '続けて復習する');

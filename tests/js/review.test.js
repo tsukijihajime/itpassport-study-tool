@@ -30,3 +30,14 @@ test('入力を変更しない', () => {
   assert.deepStrictEqual(qs, QS);
   assert.deepStrictEqual(w, ['q3', 'q1', 'q3']);
 });
+
+const { reviewHeading, reviewSummary } = require('../../src/js/review.js');
+
+test('reviewHeading は対象数を含む見出しを返す', () => {
+  assert.strictEqual(reviewHeading(5), '復習する問題が 5 問あります');
+  assert.strictEqual(reviewHeading(1), '復習する問題が 1 問あります');
+});
+test('reviewSummary は残数の文を返す（0 でも矛盾しない）', () => {
+  assert.strictEqual(reviewSummary(2), 'あと 2 問が復習対象です。');
+  assert.strictEqual(reviewSummary(0), 'あと 0 問が復習対象です。');
+});
