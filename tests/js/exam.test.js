@@ -105,3 +105,39 @@ test('結果画面でも provisionalNotice を使って注記を出す（renderR
   const body = src.slice(src.indexOf('function renderResult'), src.indexOf('/* ---- 配線 ---- */'));
   assert.ok(/provisionalNotice\(spec\)/.test(body), 'renderResult に注記がない');
 });
+
+const SPEC_FULL = {
+  verified: true, source: 'IPA 試験要綱 Ver.5.6', totalQuestions: 30,
+  scored: { officialQuestions: 100, total: 92, domains: { strategy: 32, management: 18, technology: 42 } },
+  pass: { scale: 1000, total: 600, perDomain: 300 },
+};
+
+test('resultGuide: IRT の注記・合格基準・採点対象問題数・出典を返す', () => {
+  const { resultGuide } = require('../../src/js/exam.js');
+  const lines = resultGuide(SPEC_FULL);
+  const text = lines.join('\n');
+  assert.ok(text.includes('IRT'), 'IRT の説明がない');
+  assert.ok(text.includes('目安'), '目安の注記がない');
+  assert.ok(text.includes('600') && text.includes('300') && text.includes('1000'), '合格基準の数値がない');
+  assert.ok(text.includes('出題 100 問のうち 92 問') && !text.includes('30 問のうち'), '本試験の出題数は模擬試験の問題数でなく公式値を使う');
+  assert.ok(text.includes('92 問') && text.includes('ストラテジ系 32 問') && text.includes('マネジメント系 18 問') && text.includes('テクノロジ系 42 問'), '採点対象の内訳がない');
+  assert.ok(text.includes('Ver.5.6'), '出典がない');
+  assert.ok(lines.every((l) => typeof l === 'string' && l.length > 0));
+});
+
+test('resultGuide: pass が無い spec では IRT の目安注記だけを返し、数値は書かない', () => {
+  const { resultGuide } = require('../../src/js/exam.js');
+  const text = resultGuide({ verified: true }).join('\n');
+  assert.ok(text.includes('目安'));
+  assert.ok(!/\d{3}/.test(text), '根拠のない数値を書いてはいけない');
+  assert.deepStrictEqual(resultGuide(null).length > 0, true);
+});
+
+test('結果画面が resultGuide(spec) を使い、開始画面が domainsNote を出す', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '../../src/js/exam.js'), 'utf8');
+  const body = src.slice(src.indexOf('function renderResult'), src.indexOf('/* ---- 配線 ---- */'));
+  assert.ok(/resultGuide\(spec\)/.test(body), 'renderResult に resultGuide がない');
+  assert.ok(/domainsNote/.test(src), '開始画面に domainsNote の表示がない');
+});
+

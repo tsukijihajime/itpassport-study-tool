@@ -58,9 +58,29 @@
     return spec && spec.verified === false ? '出題数・時間は仮設定です。' : '';
   }
 
+  /* 結果画面に添える説明文（段落ごとの文字列配列）。本試験は IRT 採点で、この模擬試験の正解率は目安であること、
+     公式の合格基準・採点対象問題数・出典を、spec にある項目だけ書く（根拠のない数値は書かない）。 */
+  var GUIDE_LABELS = { strategy: 'ストラテジ系', management: 'マネジメント系', technology: 'テクノロジ系' };
+  function resultGuide(spec) {
+    var s = spec || {};
+    var lines = ['本試験は IRT（項目応答理論）という方式で採点されます。ここでの正解率は目安であり、本試験の点数とは一致しません。'];
+    var p = s.pass;
+    if (p && p.scale && p.total && p.perDomain) {
+      lines.push('本試験の合格基準は、総合評価点が ' + p.total + '／' + p.scale + ' 点以上で、かつストラテジ系・マネジメント系・テクノロジ系の各分野別評価点が ' +
+        p.perDomain + '／' + p.scale + ' 点以上です。');
+    }
+    var sc = s.scored;
+    if (sc && sc.total && sc.domains && sc.officialQuestions) {
+      var parts = Object.keys(sc.domains).map(function (d) { return (GUIDE_LABELS[d] || d) + ' ' + sc.domains[d] + ' 問'; });
+      lines.push('本試験では出題 ' + sc.officialQuestions + ' 問のうち ' + sc.total + ' 問が採点対象です（' + parts.join('・') + '）。');
+    }
+    if (s.source) lines.push('出典：' + s.source);
+    return lines;
+  }
+
   var api = { pickQuestions: pickQuestions, remainingMs: remainingMs,
               scoreByDomain: scoreByDomain, totalScore: totalScore,
-              provisionalNotice: provisionalNotice };
+              provisionalNotice: provisionalNotice, resultGuide: resultGuide };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -98,6 +118,8 @@
   Object.keys(spec.domains || {}).forEach(function (d) { totalCount += spec.domains[d]; });
   $('mock-spec').textContent = totalCount + '問・' + spec.minutes + '分';
   $('mock-notice').hidden = spec.verified !== false;
+  var domainsNoteEl = $('mock-domains-note');
+  if (domainsNoteEl && spec.domainsNote) { domainsNoteEl.textContent = spec.domainsNote; domainsNoteEl.hidden = false; }
 
   var questions = [], answers = [], deadlineMs = 0, idx = 0, submitted = false, timer = null;
 
@@ -289,6 +311,7 @@
     box.appendChild(el('h2', null, '結果'));
     var notice = provisionalNotice(spec);
     if (notice) box.appendChild(el('p', 'mock-notice', notice));
+    resultGuide(spec).forEach(function (line) { box.appendChild(el('p', 'mock-notice', line)); });
     box.appendChild(el('p', 'quiz-score', '総合 ' + tot.correct + ' / ' + tot.total + ' 問正解（' + pct(tot.correct, tot.total) + '%）'));
     var ul = el('ul', 'quiz-missed');
     Object.keys(by).forEach(function (d) {

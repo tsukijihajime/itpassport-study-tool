@@ -1,1 +1,27 @@
-{"verified": false, "totalQuestions": 100, "minutes": 120, "domains": {"strategy": 35, "management": 20, "technology": 45}, "poolTargetMultiplier": 3}
+{
+  "verified": true,
+  "source": "IPA 情報処理技術者試験 試験要綱 Ver.5.6（2026年7月6日改訂）",
+  "totalQuestions": 100,
+  "minutes": 120,
+  "domains": {
+    "strategy": 35,
+    "management": 20,
+    "technology": 45
+  },
+  "domainsNote": "分野別の出題数は公式には示されていません。ここでは、採点対象の分野別問題数（ストラテジ系 32 問・マネジメント系 18 問・テクノロジ系 42 問）の比をもとにした近似です。",
+  "scored": {
+    "officialQuestions": 100,
+    "total": 92,
+    "domains": {
+      "strategy": 32,
+      "management": 18,
+      "technology": 42
+    }
+  },
+  "pass": {
+    "scale": 1000,
+    "total": 600,
+    "perDomain": 300
+  },
+  "poolTargetMultiplier": 3
+}
