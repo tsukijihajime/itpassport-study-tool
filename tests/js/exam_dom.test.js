@@ -180,3 +180,19 @@ test('E1: 旧形式（examId なし）の保存データは破棄せず ID を�
   tab.choose(3);
   assert.ok(tab.$('mock-gone').hidden);
 });
+
+/* ---- E3 ---- */
+test('E3: 確認パネルを開いたまま回答すると未回答数が更新される', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  tab.click('mock-submit');
+  assert.ok(tab.$('mock-confirm-text').textContent.includes('未回答の問題が 3 問'));
+  tab.choose(0);
+  assert.ok(!tab.$('mock-confirm').hidden);
+  assert.ok(tab.$('mock-confirm-text').textContent.includes('未回答の問題が 2 問'), tab.$('mock-confirm-text').textContent);
+  tab.click('mock-next'); tab.choose(0);
+  tab.click('mock-next'); tab.choose(0);
+  tab.click('mock-submit');
+  assert.ok(tab.$('mock-confirm-text').textContent.includes('全問に解答済み'));
+});

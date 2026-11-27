@@ -252,3 +252,12 @@ test('newExamId: 時刻と乱数から文字列を作り、乱数が違えば別
   assert.notStrictEqual(a, b);
   assert.strictEqual(exam.newExamId(NOW, () => 0.1), a);
 });
+
+/* ---- E3 ---- */
+test('unansweredCount: null・undefined（欠け）を未回答として数える', () => {
+  assert.strictEqual(exam.unansweredCount([null, 1, null, 0]), 2);
+  assert.strictEqual(exam.unansweredCount([0, 1]), 0);
+  assert.strictEqual(exam.unansweredCount([undefined, 2]), 1);
+  assert.strictEqual(exam.unansweredCount([]), 0);
+  assert.strictEqual(exam.unansweredCount(null), 0);
+});

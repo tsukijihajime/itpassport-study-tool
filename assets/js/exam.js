@@ -83,6 +83,12 @@
              questions: qs, answers: ans, deadlineMs: saved.deadlineMs, examId: examId };
   }
 
+  /* 未回答（null・欠け）の数。 */
+  function unansweredCount(answers) {
+    if (!Array.isArray(answers)) return 0;
+    return answers.filter(function (a) { return a === null || a === undefined; }).length;
+  }
+
   /* 保存済みの試験（exam:current）と、このタブの試験 ID の関係。
      'gone'（保存なし・不正。他タブで提出・破棄された）/ 'other'（別の試験）/ 'active'（このタブの試験）。 */
   function examStatus(saved, ownId) {
@@ -130,7 +136,7 @@
               scoreByDomain: scoreByDomain, totalScore: totalScore,
               provisionalNotice: provisionalNotice, resultGuide: resultGuide,
               newExamId: newExamId, restoreExam: restoreExam, canAnswer: canAnswer,
-              examStatus: examStatus };
+              examStatus: examStatus, unansweredCount: unansweredCount };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -230,10 +236,6 @@
     if (!submitted) timer = setInterval(tick, 1000);
   }
   document.addEventListener('visibilitychange', function () { checkElsewhere(); if (timer) tick(); });
-
-  function unanswered() {
-    return answers.filter(function (a) { return a === null; }).length;
-  }
 
   /* ---- 開始・再開 ---- */
   /* restoreExam の結果をこのタブの試験として引き継ぐ（旧形式に付けた新しい ID も保存する）。 */
@@ -342,13 +344,18 @@
     var btns = $('mock-choices').querySelectorAll('button');
     for (var k = 0; k < btns.length; k++) btns[k].setAttribute('aria-pressed', k === i ? 'true' : 'false');
     renderNav();
+    if (!$('mock-confirm').hidden) confirmText();  // 確認パネルを開いたままの回答でも未回答数を最新にする
   }
 
-  function openConfirm() {
-    var n = unanswered();
+  function confirmText() {
+    var n = unansweredCount(answers);
     $('mock-confirm-text').textContent = n
       ? '未回答の問題が ' + n + ' 問あります。このまま提出しますか？提出すると解答は変更できません。'
       : '全問に解答済みです。提出しますか？提出すると解答は変更できません。';
+  }
+
+  function openConfirm() {
+    confirmText();
     $('mock-confirm').hidden = false;
     $('mock-confirm-yes').focus();
   }
