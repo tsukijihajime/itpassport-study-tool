@@ -258,3 +258,32 @@ test('E6: bfcache 復帰時に他タブでの提出も検知する', () => {
   assertGone(b);
   assert.strictEqual(env.backend.getItem(KEY), null);
 });
+
+/* ---- E7 ---- */
+const LOAD_ERROR = '模擬試験を読み込めませんでした。ページを再読み込みしてください。';
+function assertLoadError(tab) {
+  const e = tab.$('mock-load-error');
+  assert.ok(e, 'テンプレートに #mock-load-error が無い');
+  assert.strictEqual(e.hidden, false);
+  assert.strictEqual(e.getAttribute('role'), 'alert');
+  assert.strictEqual(e.textContent, LOAD_ERROR);
+  assert.deepStrictEqual(tab.visibleScreen(), []);
+}
+
+test('E7: 読込エラー表示は通常は hidden', () => {
+  const tab = open(setup());
+  assert.strictEqual(tab.$('mock-load-error').hidden, true);
+});
+
+test('E7: ITP.recordAnswer が無い（progress.js 読込失敗）なら読込エラーを出す', () => {
+  assertLoadError(open(setup(), { scripts: ['storage.js', 'common.js', 'qview.js', 'exam.js'] }));
+});
+
+test('E7: ITP.store が無い（storage.js・common.js 読込失敗）なら読込エラーを出す', () => {
+  assertLoadError(open(setup(), { scripts: ['progress.js', 'qview.js', 'exam.js'] }));
+});
+
+test('E7: 埋め込みデータが壊れていても読込エラーを出す', () => {
+  const env = setup();
+  assertLoadError(openMock({ backend: env.backend, clock: env.clock, data: undefined }));
+});

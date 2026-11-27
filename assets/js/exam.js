@@ -145,12 +145,21 @@
   if (typeof document === 'undefined') return;
   var dataEl = document.getElementById('itp-data');
   var app = document.getElementById('mock-app');
-  if (!dataEl || !app || !ITP.store || !ITP.recordAnswer) return;
+  if (!app) return;
+  /* 依存スクリプトの読込失敗・データ破損では白紙にせず、再読み込みを促す。 */
+  function loadError() {
+    var e = document.getElementById('mock-load-error');
+    if (!e) return;
+    e.textContent = '模擬試験を読み込めませんでした。ページを再読み込みしてください。';
+    e.hidden = false;
+  }
+  var data = null;
+  try { data = dataEl ? JSON.parse(dataEl.textContent) : null; } catch (e) { data = null; }
+  if (!data || typeof data !== 'object' || !ITP.store || !ITP.recordAnswer) { loadError(); return; }
 
   var KEY = 'exam:current';
   var MARKS = ['ア', 'イ', 'ウ', 'エ'];
   var DOMAIN_LABELS = { strategy: 'ストラテジ系', management: 'マネジメント系', technology: 'テクノロジ系' };
-  var data = JSON.parse(dataEl.textContent);
   var allQuestions = data.questions || [];
   var spec = data.spec || {};
   var termNames = {};
