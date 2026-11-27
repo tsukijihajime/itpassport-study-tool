@@ -524,6 +524,13 @@ class MockBuildTest(unittest.TestCase):
         nav = self.nav()
         self.assertLess(nav.index("問題演習"), nav.index("模擬試験"))
 
+    def test_mockは図の表示部品qviewをexamより前に読み込む(self):
+        self.put({"strategy": 2, "technology": 1})
+        self.assertEqual(B.build_site(self.root), 0)
+        page = (self.root / "mock.html").read_text(encoding="utf-8")
+        self.assertIn('<script src="assets/js/qview.js"></script>', page)
+        self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/exam.js"))
+
     def test_生成済みmockはプール不足になると削除される(self):
         self.put({"strategy": 2, "technology": 1})
         B.build_site(self.root)

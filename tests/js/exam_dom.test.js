@@ -287,3 +287,50 @@ test('E7: 埋め込みデータが壊れていても読込エラーを出す', (
   const env = setup();
   assertLoadError(openMock({ backend: env.backend, clock: env.clock, data: undefined }));
 });
+
+/* ---- E4 ---- */
+const SVG = QUESTIONS[1].figure;
+function figuresIn(el) {
+  return el.descendants().filter((e) => e.getAttribute('role') === 'img');
+}
+
+test('E4: 結果の誤答・未回答リストで図つき問題の図を表示する（role=img・aria-label は figure_alt）', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  tab.click('mock-submit');
+  tab.click('mock-confirm-yes');
+  const figs = figuresIn(tab.$('mock-result'));
+  assert.strictEqual(figs.length, 1, '図が 1 つだけ出ること（図のない問題には出さない）');
+  assert.strictEqual(figs[0].innerHTML, SVG);
+  assert.strictEqual(figs[0].getAttribute('aria-label'), '四角形の図');
+  assert.ok(figs[0].className.includes('practice-figure'));
+});
+
+test('E4: 試験中の図表示も共有部品で行う（図の有無で切り替わる）', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  for (let i = 0; i < 3; i++) {
+    const fig = tab.$('mock-figure');
+    if (currentId(tab) === 'q2') {
+      assert.strictEqual(fig.hidden, false);
+      assert.strictEqual(fig.innerHTML, SVG);
+      assert.strictEqual(fig.getAttribute('aria-label'), '四角形の図');
+    } else {
+      assert.strictEqual(fig.hidden, true);
+      assert.strictEqual(fig.getAttribute('role'), null);
+    }
+    tab.click('mock-next');
+  }
+});
+
+test('E4: qview.js が無ければ読込エラーを出す', () => {
+  assertLoadError(open(setup(), { scripts: ['storage.js', 'progress.js', 'common.js', 'exam.js'] }));
+});
+
+test('E4: 図の innerHTML は qview の共有処理だけが行う（exam.js に複製しない）', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../src/js/exam.js'), 'utf8');
+  assert.ok(!/innerHTML/.test(src), 'exam.js に innerHTML がある');
+  assert.ok(/qview\.renderFigure/.test(src));
+});

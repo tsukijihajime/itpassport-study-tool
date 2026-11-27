@@ -261,7 +261,8 @@ PAGES = [
     Page("practice.html", "問題演習", "practice.html",
          context=_practice_context, data=_practice_data, is_available=_has_questions),
     Page("mock.html", "模擬試験", "mock.html",
-         context=lambda ctx: {"page_scripts": '<script src="assets/js/exam.js"></script>'},
+         context=lambda ctx: {"page_scripts": '<script src="assets/js/qview.js"></script>'
+                                              '<script src="assets/js/exam.js"></script>'},
          data=_mock_data, is_available=_mock_available),
     Page("review.html", "復習", "review.html",
          context=_review_context, data=_practice_data, is_available=_has_questions),

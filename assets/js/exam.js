@@ -155,7 +155,7 @@
   }
   var data = null;
   try { data = dataEl ? JSON.parse(dataEl.textContent) : null; } catch (e) { data = null; }
-  if (!data || typeof data !== 'object' || !ITP.store || !ITP.recordAnswer) { loadError(); return; }
+  if (!data || typeof data !== 'object' || !ITP.store || !ITP.recordAnswer || !ITP.qview) { loadError(); return; }
 
   var KEY = 'exam:current';
   var MARKS = ['ア', 'イ', 'ウ', 'エ'];
@@ -323,19 +323,7 @@
     var q = questions[idx];
     $('mock-progress').textContent = '第 ' + (idx + 1) + ' 問 / ' + questions.length + ' 問';
     $('mock-stem').textContent = q.q;
-    var figEl = $('mock-figure');
-    figEl.textContent = '';
-    if (q.figure) {
-      /* figure は作者管理データ。ビルド時に schema で <script>・on*=・javascript: 等を禁止済み。 */
-      figEl.innerHTML = q.figure;
-      figEl.setAttribute('role', 'img');
-      figEl.setAttribute('aria-label', q.figure_alt || '図');
-      figEl.hidden = false;
-    } else {
-      figEl.removeAttribute('role');
-      figEl.removeAttribute('aria-label');
-      figEl.hidden = true;
-    }
+    ITP.qview.renderFigure($('mock-figure'), q);
     var ul = $('mock-choices');
     ul.textContent = '';
     q.choices.forEach(function (c, i) {
@@ -436,6 +424,10 @@
         var q = questions[i];
         var item = el('div', 'mock-review');
         item.appendChild(el('p', 'mock-review-q', '第 ' + (i + 1) + ' 問　' + q.q));
+        if (q.figure) {
+          var fig = item.appendChild(el('div', 'practice-figure'));
+          ITP.qview.renderFigure(fig, q);
+        }
         item.appendChild(el('p', null, answers[i] === null
           ? 'あなたの解答：未回答'
           : 'あなたの解答：' + MARKS[answers[i]] + '「' + q.choices[answers[i]] + '」'));

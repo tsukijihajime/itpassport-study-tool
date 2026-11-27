@@ -13,6 +13,22 @@
     return e;
   }
 
+  /* figEl に問題 q の図を出す（図が無ければ隠す）。問題演習・復習・模擬試験で共有する。 */
+  function renderFigure(figEl, q) {
+    figEl.textContent = '';
+    if (q.figure) {
+      /* figure は作者管理データ。ビルド時に schema で <script>・on*=・javascript: 等を禁止済み。 */
+      figEl.innerHTML = q.figure;
+      figEl.setAttribute('role', 'img');
+      figEl.setAttribute('aria-label', q.figure_alt || '図');
+      figEl.hidden = false;
+    } else {
+      figEl.removeAttribute('role');
+      figEl.removeAttribute('aria-label');
+      figEl.hidden = true;
+    }
+  }
+
   /* opts: stemEl, figEl, choicesEl, fbEl, termNames({id: name}),
            onAnswer(ok, q, i): 回答確定時（解説表示の直前）に 1 回だけ呼ぶ,
            nextLabel(q): 次へボタンの文言, onNext(): 次へボタン押下時 */
@@ -73,20 +89,8 @@
     function show(q) {
       current = q;
       locked = false;
-      var stemEl = opts.stemEl, figEl = opts.figEl;
-      stemEl.textContent = q.q;
-      figEl.textContent = '';
-      if (q.figure) {
-        /* figure は作者管理データ。ビルド時に schema で <script>・on*=・javascript: 等を禁止済み。 */
-        figEl.innerHTML = q.figure;
-        figEl.setAttribute('role', 'img');
-        figEl.setAttribute('aria-label', q.figure_alt || '図');
-        figEl.hidden = false;
-      } else {
-        figEl.removeAttribute('role');
-        figEl.removeAttribute('aria-label');
-        figEl.hidden = true;
-      }
+      opts.stemEl.textContent = q.q;
+      renderFigure(opts.figEl, q);
       opts.choicesEl.textContent = '';
       opts.fbEl.hidden = true;
       opts.fbEl.textContent = '';
@@ -103,5 +107,5 @@
     return { show: show };
   }
 
-  ITP.qview = { create: create, el: el, MARKS: MARKS };
+  ITP.qview = { create: create, el: el, MARKS: MARKS, renderFigure: renderFigure };
 })(typeof window !== 'undefined' ? window : globalThis);
