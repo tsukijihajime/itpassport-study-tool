@@ -1,6 +1,7 @@
 """静的サイトのビルド。python -m build.build [--include-unreviewed]"""
 import argparse
 import html
+import json
 import re
 import shutil
 import sys
@@ -119,6 +120,37 @@ def _practice_data(ctx):
             "terms": [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]}
 
 
+def _load_exam_spec(root):
+    """data/exam_spec.json を読む。無い・壊れている場合は None（模擬試験は生成しない）。"""
+    path = Path(root) / "data" / "exam_spec.json"
+    if not path.is_file():
+        return None
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    return spec if isinstance(spec, dict) and isinstance(spec.get("domains"), dict) else None
+
+
+def _mock_available(ctx):
+    """含める問題プールが spec.domains の分野別必要数を全て満たすときだけ模擬試験を出す。"""
+    spec = ctx["exam_spec"]
+    if not spec or not isinstance(spec.get("minutes"), (int, float)):
+        return False
+    counts = {}
+    for q in ctx["questions"]:
+        counts[q["domain"]] = counts.get(q["domain"], 0) + 1
+    need = spec["domains"]
+    return bool(need) and all(
+        isinstance(n, int) and counts.get(d, 0) >= n for d, n in need.items())
+
+
+def _mock_data(ctx):
+    data = _practice_data(ctx)
+    data["spec"] = ctx["exam_spec"]
+    return data
+
+
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
     Page("index.html", "トップ", "index.html", title=SITE_TITLE,
@@ -136,6 +168,9 @@ PAGES = [
          is_available=lambda ctx: bool(ctx["terms"])),
     Page("practice.html", "問題演習", "practice.html",
          context=_practice_context, data=_practice_data),
+    Page("mock.html", "模擬試験", "mock.html",
+         context=lambda ctx: {"page_scripts": '<script src="assets/js/exam.js"></script>'},
+         data=_mock_data, is_available=_mock_available),
 ]
 
 
@@ -199,7 +234,7 @@ def build_site(root, include_unreviewed=False):
             return 1
 
     ctx = {"root": root, "terms": terms, "questions": questions,
-           "primer_chapters": chapters}
+           "primer_chapters": chapters, "exam_spec": _load_exam_spec(root)}
     pages = [p for p in PAGES if p.is_available(ctx)]
     nav = [(p.filename, p.label) for p in pages]
     tpl_dir = root / "src" / "templates"

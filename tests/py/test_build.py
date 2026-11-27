@@ -16,7 +16,7 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html", "practice.html"):
+    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html", "practice.html", "mock.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
     (root / "data" / "primer").mkdir(parents=True)
@@ -260,3 +260,66 @@ class PrimerBuildTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def mock_question(i, domain):
+    return {"id": f"{domain[:2]}{i}", "domain": domain, "category": "c", "q": f"問題{domain}{i}",
+            "choices": ["a", "b", "c", "d"], "answer": 0, "explanation": "e",
+            "wrong_notes": ["", "x", "y", "z"], "terms": ["t001"], "difficulty": 1,
+            "review_status": "reviewed", "created": "2026-11-27"}
+
+
+class MockBuildTest(unittest.TestCase):
+    SPEC = {"verified": False, "totalQuestions": 3, "minutes": 5,
+            "domains": {"strategy": 2, "technology": 1}, "poolTargetMultiplier": 3}
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+        self.root = make_root(self.tmp, terms=[term])
+        (self.root / "data" / "exam_spec.json").write_text(
+            json.dumps(self.SPEC, ensure_ascii=False), encoding="utf-8")
+
+    def put(self, counts):
+        qs = [mock_question(i, d) for d, n in counts.items() for i in range(n)]
+        (self.root / "data" / "questions" / "s.json").write_text(
+            json.dumps(qs, ensure_ascii=False), encoding="utf-8")
+
+    def nav(self):
+        return (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+
+    def test_プール不足ならmockを生成せずnavにも出さない(self):
+        self.put({"strategy": 1, "technology": 5})
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "mock.html").exists())
+        self.assertNotIn("模擬試験", self.nav())
+
+    def test_exam_specがなければmockは生成しない(self):
+        self.put({"strategy": 2, "technology": 1})
+        (self.root / "data" / "exam_spec.json").unlink()
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "mock.html").exists())
+
+    def test_プール十分ならmockを生成しnavで問題演習の後に出す(self):
+        self.put({"strategy": 2, "technology": 1})
+        self.assertEqual(B.build_site(self.root), 0)
+        page = (self.root / "mock.html").read_text(encoding="utf-8")
+        self.assertIn('id="mock-app"', page)
+        self.assertIn("問題strategy0", page)
+        self.assertIn("CPU", page)
+        self.assertIn('"minutes":5', page.replace(" ", ""))
+        self.assertLess(page.index("common.js"), page.index("exam.js"))
+        self.assertLess(page.index("storage.js"), page.index("exam.js"))
+        nav = self.nav()
+        self.assertLess(nav.index("問題演習"), nav.index("模擬試験"))
+
+    def test_生成済みmockはプール不足になると削除される(self):
+        self.put({"strategy": 2, "technology": 1})
+        B.build_site(self.root)
+        self.assertTrue((self.root / "mock.html").exists())
+        self.put({"strategy": 2})
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "mock.html").exists())
+        self.assertNotIn("模擬試験", self.nav())

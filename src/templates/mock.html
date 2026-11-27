@@ -1,0 +1,46 @@
+<h1>模擬試験</h1>
+<p class="lead">本番に近い形式で、制限時間内に通しで解きます。途中で解答を変更でき、解説は提出後にまとめて表示されます。</p>
+<noscript><p>模擬試験には JavaScript が必要です。</p></noscript>
+<section id="mock-app" class="quiz" aria-label="模擬試験">
+  <div id="mock-start" class="quiz-card" hidden>
+    <p class="quiz-score" id="mock-spec"></p>
+    <p id="mock-notice" class="mock-notice" hidden>出題数・時間は仮設定です。本番の仕様は IPA 公式サイトで確認してください。</p>
+    <p>分野の割合に合わせて問題がランダムに選ばれます。残り時間は画面を閉じても進みます。</p>
+    <p id="mock-start-error" class="muted" role="alert"></p>
+    <button type="button" id="mock-begin" class="quiz-next">試験を開始する</button>
+  </div>
+  <div id="mock-resume" class="quiz-card" hidden>
+    <p class="quiz-score">前回の試験が途中です。</p>
+    <p>続きから再開するか、破棄して最初からやり直せます。</p>
+    <div class="mock-actions">
+      <button type="button" id="mock-resume-yes" class="quiz-next">前回の続きから再開する</button>
+      <button type="button" id="mock-resume-no" class="mock-sub">破棄して最初から</button>
+    </div>
+  </div>
+  <div id="mock-exam" hidden>
+    <div class="quiz-status">
+      <span id="mock-progress">-</span>
+      <span>残り時間 <span id="mock-time" role="timer" class="mock-time">--:--</span></span>
+    </div>
+    <ul id="mock-nav" class="mock-nav" aria-label="問題番号"></ul>
+    <div class="quiz-card">
+      <p class="quiz-label">最も適切なものを選んでください。</p>
+      <p id="mock-stem" class="quiz-prompt" tabindex="-1"></p>
+      <div id="mock-figure" class="practice-figure" hidden></div>
+      <ul id="mock-choices" class="quiz-choices"></ul>
+    </div>
+    <div class="mock-actions">
+      <button type="button" id="mock-prev" class="mock-sub">前の問題</button>
+      <button type="button" id="mock-next" class="mock-sub">次の問題</button>
+      <button type="button" id="mock-submit" class="quiz-next">提出する</button>
+    </div>
+    <div id="mock-confirm" class="quiz-card mock-confirm" role="alertdialog" aria-labelledby="mock-confirm-text" hidden>
+      <p id="mock-confirm-text"></p>
+      <div class="mock-actions">
+        <button type="button" id="mock-confirm-yes" class="quiz-next">提出する</button>
+        <button type="button" id="mock-confirm-no" class="mock-sub">解答に戻る</button>
+      </div>
+    </div>
+  </div>
+  <div id="mock-result" class="quiz-card" hidden></div>
+</section>
