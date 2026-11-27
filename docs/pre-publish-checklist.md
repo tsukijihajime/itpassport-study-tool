@@ -10,13 +10,14 @@
 
 ## 2. 用語（`data/terms.json` の 30 語）の確認
 
-用語にはレビュー済みを示すフラグがない。ビルドは用語を常に公開するため、作者が目視で確認することが公開の条件になる。
+用語は `review_status` を `reviewed` にしたものだけが公開される（問題と同じ扱い）。現状は全 30 語が `draft` なので、公開ビルドに用語集・用語クイズは出ない。用語集は `reviewed` の用語が 1 語以上、用語クイズは 4 語以上で生成される。問題の関連用語リンクも、公開される用語にだけ張られる。
 
 - [ ] 定義の内容に誤りや曖昧さがないか確認する。
 - [ ] 中分類の名称を、シラバス Ver.6.5 の表記と照らし合わせる。
 - [ ] 表記ゆれを確認する。例：ウォーターフォール（本サイト）と、IPA の表記であるウォータフォール。
 - [ ] ITIL と特許権の説明文が適切か確認する。
 - [ ] KPI と KGI の説明（t006）が正確か確認する。
+- [ ] 確認が済んだ用語だけ `review_status` を `reviewed` に変更する。
 
 ## 3. 問題（`data/questions/seed.json` の 30 問）の確認
 
@@ -46,7 +47,7 @@
 
 - [ ] `python -m build.build` を実行する（`--include-unreviewed` は付けない）。下書き込みの確認は `python -m build.build --include-unreviewed` で `_preview/` に出し、`_preview/index.html` で見る（`_preview/` はコミットしない）。
 - [ ] `git status` を見て、生成物の差分がすべてコミットされていることを確認する。
-- [ ] テストを実行して、すべて成功することを確認する。`tests/py/test_published_site.py` は、問題の `review_status` や章の draft マーカーの状態からあるべき出力を導くため、3・4 の作業後もそのまま通る。
+- [ ] テストを実行して、すべて成功することを確認する。`tests/py/test_published_site.py` は、用語・問題の `review_status` や章の draft マーカーの状態からあるべき出力を導くため、2〜4 の作業後もそのまま通る。ただし、リポジトリ直下の生成物が公開ビルドと一致するかも確かめるので、先に `python -m build.build` を実行しておく。
   - `python -m unittest discover -s tests/py -t .`
   - `node --test "tests/js/*.test.js"`
 - [ ] 実機またはブラウザで表示を確認する。

@@ -35,6 +35,25 @@ def draft_questions():
     return [q for q in seed_questions() if q.get("review_status") != "reviewed"]
 
 
+def all_terms():
+    return json.loads((REPO / "data" / "terms.json").read_text(encoding="utf-8"))
+
+
+def reviewed_terms():
+    return [t for t in all_terms() if t.get("review_status") == "reviewed"]
+
+
+def term_hits(text, t):
+    """text に用語 t の説明（desc）・やさしい言い換え（plain）が現れるかを {項目名} で返す。
+    生テキストと、埋め込み JSON と同じ変換（embed_json）の両方で調べる。"""
+    hits = set()
+    for field in ("desc", "plain"):
+        v = t[field]
+        if v in text or embed_json(v)[1:-1] in text:
+            hits.add(field)
+    return hits
+
+
 def html_files(root):
     return sorted(root.glob("*.html"))
 
@@ -113,6 +132,16 @@ class PublishedSiteTest(unittest.TestCase):
     def test_未公開ページはデータが条件を満たさないときだけ存在しない(self):
         self.assertEqual("primer.html" not in self.pages, expected_primer_absent())
         self.assertEqual("mock.html" not in self.pages, expected_mock_absent())
+        n_terms = len(reviewed_terms())
+        self.assertEqual("glossary.html" in self.pages, n_terms >= 1)
+        self.assertEqual("quiz.html" in self.pages, n_terms >= 4)
+
+    def test_公開ビルドに下書き用語が含まれない(self):
+        for t in all_terms():
+            if t.get("review_status") == "reviewed":
+                continue
+            for name, text in self.pages.items():
+                self.assertEqual(term_hits(text, t), set(), f"{name} に {t['id']} が含まれる")
 
     def test_公開ビルドに下書き問題が含まれない(self):
         for q in draft_questions():
@@ -121,13 +150,15 @@ class PublishedSiteTest(unittest.TestCase):
 
     def test_トップのカードは生成有無に合わせてリンクか準備中になる(self):
         index = self.pages["index.html"]
-        for filename in ("primer.html", "mock.html"):
+        main = index.split("<main", 1)[1]
+        card_files = [c[0] for c in B._CARDS]
+        for filename in card_files:
             if filename in self.pages:
-                self.assertIn(f'<a href="{filename}">', index)
+                self.assertIn(f'<a href="{filename}">', main)
             else:
                 self.assertNotIn(f'href="{filename}"', index)
         soon = len(re.findall(r'class="card card-soon"', index))
-        self.assertEqual(soon, int("primer.html" not in self.pages) + int("mock.html" not in self.pages))
+        self.assertEqual(soon, sum(f not in self.pages for f in card_files))
 
     def test_外部リソースを参照しない(self):
         for name, text in self.pages.items():
@@ -159,8 +190,8 @@ class PublishedSiteTest(unittest.TestCase):
             for href in links:
                 self.assertIn(href.split("#")[0], self.pages, f"{name}: ナビ {href}")
 
-    def test_用語集フラグメントリンクは実在する用語idを指す(self):
-        term_ids = {t["id"] for t in json.loads((REPO / "data" / "terms.json").read_text(encoding="utf-8"))}
+    def test_用語集フラグメントリンクは公開される用語idを指す(self):
+        term_ids = {t["id"] for t in reviewed_terms()}
         for name, text in self.pages.items():
             for m in re.finditer(r'glossary\.html#(t\d+)', text):
                 self.assertIn(m.group(1), term_ids, f"{name}: {m.group(0)}")
@@ -207,6 +238,53 @@ class UnreviewedGuardTest(unittest.TestCase):
         self.assertIn('<a href="mock.html">', index)
         self.assertIn('<a href="primer.html">', index)
         self.assertNotIn("card-soon", index)
+
+    def test_未レビュー込みビルドでは用語の検査が陽性になる(self):
+        root = build_into(self._tmp(), include_unreviewed=True)
+        for page in ("glossary.html", "quiz.html"):
+            text = (root / page).read_text(encoding="utf-8")
+            for t in all_terms():
+                self.assertEqual(term_hits(text, t), {"desc", "plain"}, f"{page} {t['id']}")
+
+    def _copy(self):
+        root = Path(self._tmp())
+        shutil.copytree(REPO / "data", root / "data")
+        shutil.copytree(REPO / "src", root / "src")
+        return root
+
+    def _set_terms(self, root, reviewed_ids):
+        path = root / "data" / "terms.json"
+        terms = all_terms()
+        for t in terms:
+            t["review_status"] = "reviewed" if t["id"] in reviewed_ids else "draft"
+        path.write_text(json.dumps(terms, ensure_ascii=False), encoding="utf-8")
+        return terms
+
+    def test_reviewedにした用語だけが公開ビルドに出る_1語ずつ(self):
+        root = self._copy()
+        for chosen in all_terms():
+            terms = self._set_terms(root, {chosen["id"]})
+            self.assertEqual(B.build_site(root), 0)
+            pages = {p.name: p.read_text(encoding="utf-8") for p in html_files(root)}
+            self.assertIn("glossary.html", pages, chosen["id"])
+            self.assertNotIn("quiz.html", pages, chosen["id"])  # 4 語未満
+            self.assertEqual(term_hits(pages["glossary.html"], chosen), {"desc", "plain"}, chosen["id"])
+            for t in terms:
+                if t["id"] == chosen["id"]:
+                    continue
+                for name, text in pages.items():
+                    self.assertEqual(term_hits(text, t), set(), f"{chosen['id']} 公開時 {name} に {t['id']}")
+
+    def test_reviewedの用語が4語以上なら用語クイズにもそれだけが出る(self):
+        root = self._copy()
+        chosen = {"t001", "t002", "t021", "t023"}
+        terms = self._set_terms(root, chosen)
+        self.assertEqual(B.build_site(root), 0)
+        for page in ("glossary.html", "quiz.html"):
+            text = (root / page).read_text(encoding="utf-8")
+            for t in terms:
+                expected = {"desc", "plain"} if t["id"] in chosen else set()
+                self.assertEqual(term_hits(text, t), expected, f"{page} {t['id']}")
 
     def test_reviewedにした問題だけが公開ビルドに出る(self):
         tmp = self._tmp()

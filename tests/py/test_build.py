@@ -11,6 +11,14 @@ from build import build as B
 REPO = Path(__file__).resolve().parents[2]
 
 
+def make_term(i, status="reviewed", **kw):
+    t = {"id": f"t{i:03d}", "name": f"用語{i}", "name_en": f"Term{i}", "domain": "technology",
+         "category": "c", "importance": "◎", "desc": f"説明文{i}", "plain": "p", "related": [],
+         "review_status": status}
+    t.update(kw)
+    return t
+
+
 def make_root(tmp, terms=None):
     root = Path(tmp)
     (root / "data" / "questions").mkdir(parents=True)
@@ -80,7 +88,8 @@ class BuildSiteTest(unittest.TestCase):
 
     def test_用語があれば用語集ページを生成しnavに出す(self):
         term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
-                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": [],
+                "review_status": "reviewed"}
         root = make_root(self.tmp, terms=[term])
         self.assertEqual(B.build_site(root), 0)
         page = (root / "glossary.html").read_text(encoding="utf-8")
@@ -89,10 +98,8 @@ class BuildSiteTest(unittest.TestCase):
         nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertIn("用語集", nav)
 
-    def test_用語があれば用語クイズを生成しnavに用語集の後で出す(self):
-        term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
-                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
-        root = make_root(self.tmp, terms=[term])
+    def test_用語が4語以上あれば用語クイズを生成しnavに用語集の後で出す(self):
+        root = make_root(self.tmp, terms=[make_term(i) for i in range(1, 5)])
         self.assertEqual(B.build_site(root), 0)
         page = (root / "quiz.html").read_text(encoding="utf-8")
         self.assertIn('id="itp-data"', page)
@@ -112,7 +119,8 @@ class BuildSiteTest(unittest.TestCase):
 
     def test_問題があれば演習UIと問題と関連用語名を埋め込む(self):
         term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
-                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": [],
+                "review_status": "reviewed"}
         other = dict(term, id="t002", name="使われない用語")
         q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
              "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
@@ -131,7 +139,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn("CPU", page)
         self.assertNotIn("使われない用語", page)
         nav = (root / "_preview" / "index.html").read_text(encoding="utf-8").split("<main")[0]
-        self.assertLess(nav.index("用語クイズ"), nav.index("問題演習"))
+        self.assertLess(nav.index("用語集"), nav.index("問題演習"))
 
     def test_復習ページは問題0件でも生成し空表示でナビ末尾に出る(self):
         root = make_root(self.tmp)
@@ -213,6 +221,70 @@ class BuildSiteTest(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(B.main([], root=root), 0)
         self.assertNotIn("プレビュー", out.getvalue())
+
+    def test_用語が3語以下なら用語クイズは生成せず用語集は生成する(self):
+        root = make_root(self.tmp, terms=[make_term(i) for i in range(1, 4)])
+        self.assertEqual(B.build_site(root), 0)
+        self.assertTrue((root / "glossary.html").exists())
+        self.assertFalse((root / "quiz.html").exists())
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertNotIn("用語クイズ", nav)
+
+    def test_draftの用語は公開ビルドに出ずプレビューには出る(self):
+        terms = [make_term(1), make_term(2, "draft"), make_term(3, "draft"), make_term(4, "draft")]
+        root = make_root(self.tmp, terms=terms)
+        self.assertEqual(B.build_site(root), 0)
+        page = (root / "glossary.html").read_text(encoding="utf-8")
+        self.assertIn("説明文1", page)
+        for i in (2, 3, 4):
+            self.assertNotIn(f"説明文{i}", page)
+        self.assertFalse((root / "quiz.html").exists())  # reviewed は 1 語だけ
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        preview = root / "_preview"
+        for i in (1, 2, 3, 4):
+            self.assertIn(f"説明文{i}", (preview / "glossary.html").read_text(encoding="utf-8"))
+        self.assertTrue((preview / "quiz.html").exists())
+
+    def test_用語が全てdraftなら用語集も用語クイズも生成しない(self):
+        root = make_root(self.tmp, terms=[make_term(i, "draft") for i in range(1, 5)])
+        self.assertEqual(B.build_site(root), 0)
+        self.assertFalse((root / "glossary.html").exists())
+        self.assertFalse((root / "quiz.html").exists())
+
+    def test_用語のreview_statusが不正ならビルド失敗(self):
+        root = make_root(self.tmp, terms=[make_term(1, "done")])
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(B.build_site(root), 1)
+        self.assertIn("review_status", err.getvalue())
+
+    def test_問題が公開されない用語を指しても失敗せずリンク用データに入れない(self):
+        terms = [make_term(1), make_term(2, "draft", related=["t001"]),
+                 make_term(3, related=["t002"])]
+        q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
+             "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
+             "wrong_notes": ["x", "", "y", "z"], "terms": ["t001", "t002"], "difficulty": 1,
+             "review_status": "reviewed", "created": "2026-11-27"}
+        root = make_root(self.tmp, terms=terms)
+        (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        for page in ("practice.html", "review.html"):
+            text = (root / page).read_text(encoding="utf-8")
+            data = json.loads(text.split('<script id="itp-data" type="application/json">')[1].split("</script>")[0])
+            self.assertEqual([t["id"] for t in data["terms"]], ["t001"], page)
+        self.assertNotIn("用語2", (root / "glossary.html").read_text(encoding="utf-8"))
+
+    def test_問題の関連用語が全用語に無ければ検証エラー(self):
+        q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
+             "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
+             "wrong_notes": ["x", "", "y", "z"], "terms": ["t999"], "difficulty": 1,
+             "review_status": "reviewed", "created": "2026-11-27"}
+        root = make_root(self.tmp, terms=[make_term(1)])
+        (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(B.build_site(root), 1)
+        self.assertIn("t999", err.getvalue())
 
     def test_用語がなければ用語クイズは生成しない(self):
         root = make_root(self.tmp)
@@ -399,7 +471,8 @@ class MockBuildTest(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
-                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": [],
+                "review_status": "reviewed"}
         self.root = make_root(self.tmp, terms=[term])
         (self.root / "data" / "exam_spec.json").write_text(
             json.dumps(self.SPEC, ensure_ascii=False), encoding="utf-8")

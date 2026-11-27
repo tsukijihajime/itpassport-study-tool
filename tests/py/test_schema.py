@@ -8,7 +8,7 @@ from tools import calc_checks
 def good_term(i="t1", **kw):
     d = {"id": i, "name": "用語", "name_en": "term", "domain": "technology",
          "category": "基礎理論", "importance": "◎", "desc": "説明", "plain": "平易",
-         "related": []}
+         "related": [], "review_status": "reviewed"}
     d.update(kw)
     return d
 
@@ -159,6 +159,20 @@ class TestTerms(unittest.TestCase):
 
     def test_duplicate_id(self):
         self.assertGreaterEqual(len(schema.validate_terms([good_term(), good_term()])), 1)
+
+    def test_review_status_required(self):
+        t = good_term()
+        del t["review_status"]
+        errs = schema.validate_terms([t])
+        self.assertTrue(any("review_status" in e for e in errs), errs)
+
+    def test_bad_review_status(self):
+        for v in ("done", "", None, "Reviewed"):
+            errs = schema.validate_terms([good_term(review_status=v)])
+            self.assertTrue(any("review_status" in e and "t1" in e for e in errs), (v, errs))
+
+    def test_review_status_draft_ok(self):
+        self.assertEqual([], schema.validate_terms([good_term(review_status="draft")]))
 
 
 class TestDomains(unittest.TestCase):

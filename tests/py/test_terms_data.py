@@ -40,6 +40,11 @@ class TermsDataTest(unittest.TestCase):
                 self.assertTrue(t[f].strip(), (t["id"], f))
             self.assertTrue(t["plain"].endswith("。"), t["id"])
 
+    def test_全語がreview_statusを持ち現状はdraft(self):
+        for t in self.terms:
+            self.assertIn(t.get("review_status"), ("draft", "reviewed"), t["id"])
+        self.assertEqual({t["review_status"] for t in self.terms}, {"draft"})
+
     def test_KPIの説明はKGIとの違いを述べる(self):
         kpi = next(t for t in self.terms if t["id"] == "t006")
         self.assertEqual(kpi["name"], "KPI")

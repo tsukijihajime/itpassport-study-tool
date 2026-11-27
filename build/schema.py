@@ -1,6 +1,7 @@
 """データ検証。エラー文は日本語で「どの id の何が悪いか」を含める。
 
-用語: id, name, name_en, domain, category, importance, desc, plain, related
+用語: id, name, name_en, domain, category, importance, desc, plain, related,
+      review_status("draft"|"reviewed")
 問題: id, domain, category, q, choices(4), answer(0-3), explanation,
       wrong_notes(4, 正解位置は ""), terms, difficulty(1-3),
       review_status("draft"|"reviewed"), created("YYYY-MM-DD")
@@ -73,7 +74,8 @@ def _figure_errors(fig):
     return errors
 
 
-TERM_FIELDS = ("id", "name", "name_en", "domain", "category", "importance", "desc", "plain", "related")
+TERM_FIELDS = ("id", "name", "name_en", "domain", "category", "importance", "desc", "plain", "related",
+               "review_status")
 QUESTION_FIELDS = ("id", "domain", "category", "q", "choices", "answer", "explanation",
                    "wrong_notes", "terms", "difficulty", "review_status", "created")
 
@@ -99,6 +101,8 @@ def validate_terms(terms):
             errors.append(f"用語 {i}: domain が不正 ({t['domain']!r})")
         if t["importance"] not in IMPORTANCE:
             errors.append(f"用語 {i}: importance が不正 ({t['importance']!r})")
+        if t["review_status"] not in REVIEW_STATUS:
+            errors.append(f"用語 {i}: review_status が不正 ({t['review_status']!r})")
         if not isinstance(t["related"], list):
             errors.append(f"用語 {i}: related はリストでなければならない")
         else:

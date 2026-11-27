@@ -238,6 +238,8 @@ def _index_context(ctx):
             "page_scripts": '<script src="assets/js/home.js"></script>'}
 
 
+QUIZ_MIN_TERMS = 4  # 用語クイズは 4 択なので、含めた用語が 4 語以上のときだけ生成する
+
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
     Page("index.html", "トップ", "index.html", title=SITE_TITLE,
@@ -247,12 +249,12 @@ PAGES = [
     Page("glossary.html", "用語集", "glossary.html",
          context=lambda ctx: {"page_scripts": '<script src="assets/js/glossary.js"></script>'},
          data=lambda ctx: ctx["terms"],
-         is_available=lambda ctx: bool(ctx["terms"])),
+         is_available=lambda ctx: len(ctx["terms"]) >= 1),
     Page("quiz.html", "用語クイズ", "quiz.html",
          context=lambda ctx: {"page_scripts": '<script src="assets/js/quizcore.js"></script>'
                                               '<script src="assets/js/termquiz.js"></script>'},
          data=lambda ctx: ctx["terms"],
-         is_available=lambda ctx: bool(ctx["terms"])),
+         is_available=lambda ctx: len(ctx["terms"]) >= QUIZ_MIN_TERMS),
     Page("practice.html", "問題演習", "practice.html",
          context=_practice_context, data=_practice_data),
     Page("mock.html", "模擬試験", "mock.html",
@@ -264,16 +266,21 @@ PAGES = [
 
 
 def _read_data(root, include_unreviewed):
+    """戻り値: (全用語（draft 含む。検証用）, 含める用語, 含める問題)"""
     root = Path(root)
-    terms = load_terms(root) if (root / "data" / "terms.json").exists() else []
+    has_terms = (root / "data" / "terms.json").exists()
+    all_terms = load_terms(root, include_unreviewed=True) if has_terms else []
+    terms = load_terms(root, include_unreviewed) if has_terms else []
     qdir = root / "data" / "questions"
     questions = load_questions(root, include_unreviewed) if qdir.is_dir() else []
-    return terms, questions
+    return all_terms, terms, questions
 
 
-def _validate(terms, questions):
-    errors = validate_terms(terms)
-    errors += validate_questions(questions, {t.get("id") for t in terms})
+def _validate(all_terms, questions):
+    """用語は draft を含めた全件で検証し、問題の terms も全用語の id 集合で検証する
+    （公開ビルドに含まれない用語を指していても失敗させない。リンクは含めた用語だけから作る）。"""
+    errors = validate_terms(all_terms)
+    errors += validate_questions(questions, {t.get("id") for t in all_terms})
     return errors
 
 
@@ -312,8 +319,8 @@ def build_site(root, include_unreviewed=False, out_dir=None):
     if out_dir is None:
         out_dir = root / PREVIEW_DIR if include_unreviewed else root
     out_dir = Path(out_dir)
-    terms, questions = _read_data(root, include_unreviewed)
-    errors = _validate(terms, questions)
+    all_terms, terms, questions = _read_data(root, include_unreviewed)
+    errors = _validate(all_terms, questions)
     if errors:
         print("データ検証エラー:", file=sys.stderr)
         for e in errors:

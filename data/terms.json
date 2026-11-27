@@ -12,7 +12,8 @@
       "t002",
       "t003",
       "t006"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t002",
@@ -26,7 +27,8 @@
     "related": [
       "t001",
       "t003"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t003",
@@ -41,7 +43,8 @@
       "t001",
       "t002",
       "t006"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t004",
@@ -55,7 +58,8 @@
     "related": [
       "t009",
       "t010"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t005",
@@ -69,7 +73,8 @@
     "related": [
       "t010",
       "t027"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t006",
@@ -83,7 +88,8 @@
     "related": [
       "t001",
       "t003"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t007",
@@ -97,7 +103,8 @@
     "related": [
       "t001",
       "t024"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t008",
@@ -111,7 +118,8 @@
     "related": [
       "t001",
       "t006"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t009",
@@ -125,7 +133,8 @@
     "related": [
       "t004",
       "t010"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t010",
@@ -139,7 +148,8 @@
     "related": [
       "t004",
       "t005"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t011",
@@ -153,7 +163,8 @@
     "related": [
       "t012",
       "t013"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t012",
@@ -168,7 +179,8 @@
       "t011",
       "t013",
       "t014"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t013",
@@ -182,7 +194,8 @@
     "related": [
       "t012",
       "t014"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t014",
@@ -196,7 +209,8 @@
     "related": [
       "t012",
       "t013"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t015",
@@ -210,7 +224,8 @@
     "related": [
       "t016",
       "t017"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t016",
@@ -224,7 +239,8 @@
     "related": [
       "t015",
       "t017"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t017",
@@ -238,7 +254,8 @@
     "related": [
       "t015",
       "t016"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t018",
@@ -252,7 +269,8 @@
     "related": [
       "t019",
       "t020"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t019",
@@ -266,7 +284,8 @@
     "related": [
       "t018",
       "t020"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t020",
@@ -280,7 +299,8 @@
     "related": [
       "t018",
       "t019"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t021",
@@ -294,7 +314,8 @@
     "related": [
       "t022",
       "t023"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t022",
@@ -308,7 +329,8 @@
     "related": [
       "t021",
       "t023"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t023",
@@ -322,7 +344,8 @@
     "related": [
       "t021",
       "t022"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t024",
@@ -336,7 +359,8 @@
     "related": [
       "t007",
       "t023"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t025",
@@ -350,7 +374,8 @@
     "related": [
       "t026",
       "t029"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t026",
@@ -364,7 +389,8 @@
     "related": [
       "t025",
       "t029"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t027",
@@ -378,7 +404,8 @@
     "related": [
       "t005",
       "t030"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t028",
@@ -392,7 +419,8 @@
     "related": [
       "t023",
       "t029"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t029",
@@ -406,7 +434,8 @@
     "related": [
       "t026",
       "t028"
-    ]
+    ],
+    "review_status": "draft"
   },
   {
     "id": "t030",
@@ -420,6 +449,7 @@
     "related": [
       "t027",
       "t028"
-    ]
+    ],
+    "review_status": "draft"
   }
 ]
