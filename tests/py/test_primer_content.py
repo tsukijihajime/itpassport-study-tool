@@ -53,5 +53,34 @@ class PrimerContentTest(unittest.TestCase):
                     f"ですます調の文が {ratio:.0%}（{len(ok)}/{len(sents)}）。例外: {bad}")
 
 
+class DigitPositionTest(unittest.TestCase):
+    """桁位置の数え方を左基準に統一し、本文の桁位置が実際の 2進数と合っていることを守る。"""
+
+    def test_no_mixed_digit_counting(self):
+        # 「左から N 桁目」を使う章では、「左から」を伴わない「N 桁目」（右から数えと混在しうる見出し）を禁止。
+        for path in chapter_files():
+            html = path.read_text(encoding="utf-8")
+            if "左から" not in html:
+                continue
+            with self.subTest(chapter=path.name):
+                bare = [m.group(0) for m in re.finditer(r"(?<![から] )[0-9] 桁目", html)]
+                self.assertEqual(bare, [], "「左から」なしの N 桁目が混在")
+
+    def test_ch2_and_example_position(self):
+        html = (PRIMER / "ch2_logic.html").read_text(encoding="utf-8")
+        a, b = "1100", "0100"
+        res = format(int(a, 2) & int(b, 2), "04b")
+        pos = res.index("1") + 1  # 左から数えた位置
+        sentence = next(s for s in html.split("。") if f"<code>{a}</code> に <code>{b}</code> を AND" in s)
+        self.assertIn(f"左から {pos} 桁目だけが残ります", sentence)
+
+    def test_column_headers_are_left_based(self):
+        for name in ("ch1_radix.html", "ch2_logic.html"):
+            html = (PRIMER / name).read_text(encoding="utf-8")
+            with self.subTest(chapter=name):
+                self.assertIn('<th scope="col">左端</th><th scope="col">左から 2 桁目</th>'
+                              '<th scope="col">左から 3 桁目</th>', html)
+
+
 if __name__ == "__main__":
     unittest.main()
