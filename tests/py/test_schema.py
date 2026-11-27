@@ -171,6 +171,13 @@ class TestTerms(unittest.TestCase):
             errs = schema.validate_terms([good_term(review_status=v)])
             self.assertTrue(any("review_status" in e and "t1" in e for e in errs), (v, errs))
 
+    def test_aliases_optional_list_of_strings(self):
+        self.assertEqual([], schema.validate_terms([good_term(aliases=["別名", "Alias"])]))
+        self.assertEqual([], schema.validate_terms([good_term(aliases=[])]))
+        for bad in ("別名", ["ok", ""], ["ok", 1], [None], {"a": 1}, ["  "]):
+            errs = schema.validate_terms([good_term(aliases=bad)])
+            self.assertTrue(any("aliases" in e and "t1" in e for e in errs), (bad, errs))
+
     def test_review_status_draft_ok(self):
         self.assertEqual([], schema.validate_terms([good_term(review_status="draft")]))
 

@@ -80,6 +80,9 @@
     "id": "t006",
     "name": "KPI",
     "name_en": "Key Performance Indicator",
+    "aliases": [
+      "重要業績評価指標"
+    ],
     "domain": "strategy",
     "category": "経営戦略マネジメント",
     "importance": "◎",
@@ -140,6 +143,9 @@
     "id": "t010",
     "name": "コンプライアンス",
     "name_en": "Compliance",
+    "aliases": [
+      "法令遵守"
+    ],
     "domain": "strategy",
     "category": "企業活動",
     "importance": "◎",
@@ -170,6 +176,9 @@
     "id": "t012",
     "name": "WBS",
     "name_en": "Work Breakdown Structure",
+    "aliases": [
+      "作業分解構成図"
+    ],
     "domain": "management",
     "category": "プロジェクトマネジメント",
     "importance": "◎",
@@ -231,6 +240,9 @@
     "id": "t016",
     "name": "SLA",
     "name_en": "Service Level Agreement",
+    "aliases": [
+      "サービスレベルアグリーメント"
+    ],
     "domain": "management",
     "category": "サービスマネジメント",
     "importance": "◎",
@@ -276,6 +288,9 @@
     "id": "t019",
     "name": "ウォーターフォールモデル",
     "name_en": "Waterfall model",
+    "aliases": [
+      "ウォータフォールモデル"
+    ],
     "domain": "management",
     "category": "システム開発技術",
     "importance": "◎",
@@ -306,6 +321,9 @@
     "id": "t021",
     "name": "CPU",
     "name_en": "Central Processing Unit",
+    "aliases": [
+      "中央処理装置"
+    ],
     "domain": "technology",
     "category": "コンピュータ構成要素",
     "importance": "◎",
@@ -321,6 +339,10 @@
     "id": "t022",
     "name": "主記憶装置",
     "name_en": "Main memory",
+    "aliases": [
+      "メインメモリ",
+      "メモリ"
+    ],
     "domain": "technology",
     "category": "コンピュータ構成要素",
     "importance": "◎",
@@ -336,6 +358,9 @@
     "id": "t023",
     "name": "OS",
     "name_en": "Operating System",
+    "aliases": [
+      "オペレーティングシステム"
+    ],
     "domain": "technology",
     "category": "ソフトウェア",
     "importance": "◎",

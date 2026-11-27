@@ -2,6 +2,7 @@
 
 用語: id, name, name_en, domain, category, importance, desc, plain, related,
       review_status("draft"|"reviewed")
+  任意: aliases (文字列のリスト。略称・フルスペル・別表記。用語クイズで伏せ、用語集の検索に使う)
 問題: id, domain, category, q, choices(4), answer(0-3), explanation,
       wrong_notes(4, 正解位置は ""), terms, difficulty(1-3),
       review_status("draft"|"reviewed"), created("YYYY-MM-DD")
@@ -103,6 +104,10 @@ def validate_terms(terms):
             errors.append(f"用語 {i}: importance が不正 ({t['importance']!r})")
         if t["review_status"] not in REVIEW_STATUS:
             errors.append(f"用語 {i}: review_status が不正 ({t['review_status']!r})")
+        if "aliases" in t:
+            al = t["aliases"]
+            if not (isinstance(al, list) and all(isinstance(a, str) and a.strip() for a in al)):
+                errors.append(f"用語 {i}: aliases は空でない文字列のリストでなければならない")
         if not isinstance(t["related"], list):
             errors.append(f"用語 {i}: related はリストでなければならない")
         else:

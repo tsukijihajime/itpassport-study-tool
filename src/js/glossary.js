@@ -14,7 +14,8 @@
       if (domain && t.domain !== domain) return false;
       if (importance && t.importance !== importance) return false;
       if (!q) return true;
-      return [t.name, t.name_en, t.desc, t.plain].some(function (s) {
+      var aliases = Array.isArray(t.aliases) ? t.aliases : [];
+      return [t.name, t.name_en, t.desc, t.plain].concat(aliases).some(function (s) {
         return String(s || '').toLowerCase().indexOf(q) !== -1;
       });
     });

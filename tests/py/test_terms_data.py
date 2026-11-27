@@ -45,6 +45,17 @@ class TermsDataTest(unittest.TestCase):
             self.assertIn(t.get("review_status"), ("draft", "reviewed"), t["id"])
         self.assertEqual({t["review_status"] for t in self.terms}, {"draft"})
 
+    def test_desc中の略称やフルスペルはaliasesに入っている(self):
+        by_id = {t["id"]: t for t in self.terms}
+        expected = {
+            "t006": "重要業績評価指標", "t010": "法令遵守", "t012": "作業分解構成図",
+            "t016": "サービスレベルアグリーメント", "t021": "中央処理装置",
+            "t022": "メインメモリ", "t023": "オペレーティングシステム",
+            "t019": "ウォータフォールモデル",
+        }
+        for tid, alias in expected.items():
+            self.assertIn(alias, by_id[tid].get("aliases", []), tid)
+
     def test_KPIの説明はKGIとの違いを述べる(self):
         kpi = next(t for t in self.terms if t["id"] == "t006")
         self.assertEqual(kpi["name"], "KPI")

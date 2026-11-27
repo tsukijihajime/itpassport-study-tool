@@ -40,3 +40,18 @@ test('条件は AND', () => {
 test('該当なしは空配列', () => {
   assert.deepStrictEqual(filterTerms(TERMS, { ...none, query: 'zzzz存在しない' }), []);
 });
+
+test('aliases も検索対象', () => {
+  const terms = TERMS.concat([{ id: 't4', name: 'SLA', name_en: 'Service Level Agreement', aliases: ['サービスレベルアグリーメント'],
+    domain: 'management', importance: '◎', desc: '合意です。', plain: '約束です。' }]);
+  assert.deepStrictEqual(filterTerms(terms, { query: 'サービスレベル' }).map((t) => t.id), ['t4']);
+});
+
+test('実データ: IPA 表記の「ウォータフォールモデル」でもウォーターフォールモデルが見つかる', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const real = JSON.parse(fs.readFileSync(path.join(__dirname, '../../data/terms.json'), 'utf8'));
+  const hit = filterTerms(real, { query: 'ウォータフォールモデル' }).map((t) => t.name);
+  assert.deepStrictEqual(hit, ['ウォーターフォールモデル']);
+  assert.deepStrictEqual(filterTerms(real, { query: 'ウォータフォール' }).map((t) => t.name), ['ウォーターフォールモデル']);
+});
