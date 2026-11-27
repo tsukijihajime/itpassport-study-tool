@@ -39,3 +39,9 @@ class TermsDataTest(unittest.TestCase):
             for f in ("name", "category", "plain", "desc"):
                 self.assertTrue(t[f].strip(), (t["id"], f))
             self.assertTrue(t["plain"].endswith("。"), t["id"])
+
+    def test_KPIの説明はKGIとの違いを述べる(self):
+        kpi = next(t for t in self.terms if t["id"] == "t006")
+        self.assertEqual(kpi["name"], "KPI")
+        self.assertIn("KGI", kpi["desc"])
+        self.assertIn("途中", kpi["desc"])
