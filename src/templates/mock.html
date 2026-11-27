@@ -25,6 +25,10 @@
       <span id="mock-unanswered">-</span>
       <span>残り時間 <span id="mock-time" role="timer" class="mock-time">--:--</span></span>
     </div>
+    <div id="mock-gone" class="quiz-card mock-gone" role="alert" hidden>
+      <p id="mock-gone-text">この試験は別のタブで提出されたか、終了しました。</p>
+      <button type="button" id="mock-gone-new" class="quiz-next">新しい試験を始める</button>
+    </div>
     <details id="mock-nav-box" class="mock-nav-box">
       <summary id="mock-nav-summary">問題一覧</summary>
       <ul id="mock-nav" class="mock-nav" aria-label="問題番号"></ul>
@@ -39,10 +43,6 @@
       <button type="button" id="mock-prev" class="mock-sub">前の問題</button>
       <button type="button" id="mock-next" class="mock-sub">次の問題</button>
       <button type="button" id="mock-submit" class="quiz-next">提出する</button>
-    </div>
-    <div id="mock-gone" class="quiz-card mock-gone" role="alert" hidden>
-      <p id="mock-gone-text">この試験は別のタブで提出されたか、終了しました。</p>
-      <button type="button" id="mock-gone-new" class="quiz-next">新しい試験を始める</button>
     </div>
     <div id="mock-confirm" class="quiz-card mock-confirm" role="alertdialog" aria-labelledby="mock-confirm-text" hidden>
       <p id="mock-confirm-text"></p>

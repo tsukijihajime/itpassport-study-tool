@@ -195,6 +195,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   position: sticky; top: 0; z-index: 1; margin: 0 0 12px; padding: 8px 12px; color: var(--text);
   background: var(--surface); border: 1px solid var(--border); border-radius: 0 0 8px 8px;
 }
+.mock-gone { margin: 0 0 12px; border-left: 4px solid var(--accent); }
 .mock-nav-box { margin: 0 0 12px; }
 .mock-nav-box > summary {
   min-height: 44px; box-sizing: border-box; padding: 10px 4px; cursor: pointer; color: var(--accent); font-weight: 700;
