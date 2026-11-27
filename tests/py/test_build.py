@@ -3,7 +3,7 @@ import json
 import shutil
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from build import build as B
@@ -123,14 +123,14 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(B.build_site(root), 0)  # draft は公開ビルドで除外
         self.assertIn("まだ問題がありません。", (root / "practice.html").read_text(encoding="utf-8"))
         self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
-        page = (root / "practice.html").read_text(encoding="utf-8")
+        page = (root / "_preview" / "practice.html").read_text(encoding="utf-8")
         self.assertIn('id="practice-app"', page)
         self.assertIn("assets/js/practice.js", page)
         self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/practice.js"))
         self.assertIn("問題文", page)
         self.assertIn("CPU", page)
         self.assertNotIn("使われない用語", page)
-        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        nav = (root / "_preview" / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("用語クイズ"), nav.index("問題演習"))
 
     def test_復習ページは問題0件でも生成し空表示でナビ末尾に出る(self):
@@ -151,14 +151,68 @@ class BuildSiteTest(unittest.TestCase):
         root = make_root(self.tmp)
         (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
         self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
-        page = (root / "review.html").read_text(encoding="utf-8")
+        page = (root / "_preview" / "review.html").read_text(encoding="utf-8")
         self.assertIn('id="review-app"', page)
         self.assertIn('id="itp-data"', page)
         self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/review.js"))
-        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        nav = (root / "_preview" / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("問題演習"), nav.index("復習"))
         self.assertEqual(B.build_site(root), 0)  # 公開ビルドでは空表示に戻る
         self.assertNotIn("review.js", (root / "review.html").read_text(encoding="utf-8"))
+
+    def test_プレビューは_previewに出力しルートの公開物を上書きしない(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        published = (root / "index.html").read_bytes()
+        (root / "index.html").write_bytes(published + b"<!-- marker -->")
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        self.assertEqual((root / "index.html").read_bytes(), published + b"<!-- marker -->")
+        self.assertTrue((root / "_preview" / "index.html").is_file())
+        self.assertTrue((root / "_preview" / "assets" / "css" / "style.css").is_file())
+        self.assertFalse((root / "_preview" / "_preview").exists())
+
+    def test_公開ビルドは_previewに触れない(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        keep = root / "_preview" / "keep.html"
+        keep.write_text("x", encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        self.assertTrue(keep.exists())
+        self.assertTrue((root / "_preview" / "index.html").exists())
+
+    def test_古い出力の削除は出力先ごとに行う(self):
+        root = make_root(self.tmp)
+        js = root / "src" / "js"
+        js.mkdir()
+        (js / "a.js").write_text("//a", encoding="utf-8")
+        (js / "b.js").write_text("//b", encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        (js / "b.js").unlink()
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        self.assertFalse((root / "_preview" / "assets" / "js" / "b.js").exists())
+        self.assertTrue((root / "assets" / "js" / "b.js").exists())
+
+    def test_out_dirを指定すればそこへ出力する(self):
+        root = make_root(self.tmp)
+        out = root / "elsewhere"
+        self.assertEqual(B.build_site(root, include_unreviewed=True, out_dir=out), 0)
+        self.assertTrue((out / "index.html").is_file())
+        self.assertTrue((out / "assets" / "css" / "style.css").is_file())
+        self.assertFalse((root / "_preview").exists())
+        self.assertFalse((root / "index.html").exists())
+
+    def test_mainはプレビュー後に開く場所を表示する(self):
+        root = make_root(self.tmp)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(B.main(["--include-unreviewed"], root=root), 0)
+        self.assertIn("プレビュー: _preview/index.html を開いてください", out.getvalue())
+        self.assertTrue((root / "_preview" / "index.html").is_file())
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(B.main([], root=root), 0)
+        self.assertNotIn("プレビュー", out.getvalue())
 
     def test_用語がなければ用語クイズは生成しない(self):
         root = make_root(self.tmp)
@@ -237,8 +291,10 @@ class PrimerBuildTest(unittest.TestCase):
         self.assertIn("第1章 第一", self.primer())
         self.assertNotIn("第2章 第二", self.primer())
         self.assertEqual(B.build_site(self.root, include_unreviewed=True), 0)
-        self.assertIn("第2章 第二", self.primer())
-        self.assertIn("入門", (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0])
+        preview = self.root / "_preview"
+        self.assertIn("第2章 第二", (preview / "primer.html").read_text(encoding="utf-8"))
+        self.assertIn("入門", (preview / "index.html").read_text(encoding="utf-8").split("<main")[0])
+        self.assertNotIn("第2章 第二", self.primer())  # 公開物は上書きされない
 
     def test_navの順序はトップ_入門(self):
         self.write("ch1_a.html", chapter(1, "第一"))
@@ -247,9 +303,10 @@ class PrimerBuildTest(unittest.TestCase):
         self.assertLess(nav.index("トップ"), nav.index("入門"))
 
     def test_draft含む後の公開ビルドでprimerが消える(self):
-        self.write("ch1_a.html", chapter(1, "第一", draft=True))
-        self.assertEqual(B.build_site(self.root, include_unreviewed=True), 0)
+        self.write("ch1_a.html", chapter(1, "第一"))
+        self.assertEqual(B.build_site(self.root), 0)
         self.assertTrue((self.root / "primer.html").exists())
+        self.write("ch1_a.html", chapter(1, "第一", draft=True))
         self.assertEqual(B.build_site(self.root), 0)
         self.assertFalse((self.root / "primer.html").exists())
 

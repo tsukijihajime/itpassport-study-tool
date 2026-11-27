@@ -1,4 +1,4 @@
-"""静的サイトのビルド。python -m build.build [--include-unreviewed]"""
+"""静的サイトのビルド。python -m build.build（公開: ルートへ） / --include-unreviewed（プレビュー: _preview/ へ）"""
 import argparse
 import html
 import json
@@ -257,25 +257,33 @@ def _prune(directory, keep_names):
                 f.unlink()
 
 
-def _copy_assets(root):
-    out = root / "assets"
+def _copy_assets(root, out_dir):
+    """src/css, src/js を out_dir/assets/ へコピーし、src から消えたものは out_dir 側でも消す。"""
+    out = out_dir / "assets"
     css_src = root / "src" / "css"
     js_src = root / "src" / "js"
     _prune(out / "css", {"style.css"} if (css_src / "style.css").exists() else set())
     _prune(out / "js", {f.name for f in js_src.glob("*.js")} if js_src.is_dir() else set())
-    css = root / "src" / "css" / "style.css"
+    css = css_src / "style.css"
     if css.exists():
         (out / "css").mkdir(parents=True, exist_ok=True)
         shutil.copy2(css, out / "css" / "style.css")
-    js_dir = root / "src" / "js"
-    if js_dir.is_dir():
+    if js_src.is_dir():
         (out / "js").mkdir(parents=True, exist_ok=True)
-        for f in sorted(js_dir.glob("*.js")):
+        for f in sorted(js_src.glob("*.js")):
             shutil.copy2(f, out / "js" / f.name)
 
 
-def build_site(root, include_unreviewed=False):
+PREVIEW_DIR = "_preview"
+
+
+def build_site(root, include_unreviewed=False, out_dir=None):
+    """root の data/・src/ からサイトを作る。出力先は out_dir（None なら公開ビルドは root、
+    未レビュー込みのプレビューは root/_preview/）。成功で 0、検証エラーで 1 を返す。"""
     root = Path(root)
+    if out_dir is None:
+        out_dir = root / PREVIEW_DIR if include_unreviewed else root
+    out_dir = Path(out_dir)
     terms, questions = _read_data(root, include_unreviewed)
     errors = _validate(terms, questions)
     if errors:
@@ -314,26 +322,30 @@ def build_site(root, include_unreviewed=False):
             template, base, title=p.title or f"{p.label} | {SITE_TITLE}",
             active=p.filename, nav=nav, context=context)
 
+    out_dir.mkdir(parents=True, exist_ok=True)
     for name, text in outputs.items():
-        with open(root / name, "w", encoding="utf-8", newline="\n") as f:
+        with open(out_dir / name, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    # 出力同期: PAGES が生成しうるが今回は生成しないページ（draft 由来など）を削除する
+    # 出力同期: PAGES が生成しうるが今回は生成しないページ（draft 由来など）を、この出力先から削除する
     for p in PAGES:
         if p.filename not in outputs:
-            stale = root / p.filename
+            stale = out_dir / p.filename
             if stale.is_file():
                 stale.unlink()
-    _copy_assets(root)
+    _copy_assets(root, out_dir)
     return 0
 
 
-def main(argv=None):
+def main(argv=None, root=None):
     ap = argparse.ArgumentParser(prog="python -m build.build")
     ap.add_argument("--include-unreviewed", action="store_true",
-                    help="review_status が reviewed でない問題も含める")
+                    help="未レビューのものも含めたプレビューを _preview/ に作る（公開には使わない）")
     args = ap.parse_args(argv)
-    root = Path(__file__).resolve().parent.parent
-    return build_site(root, args.include_unreviewed)
+    root = Path(root) if root is not None else Path(__file__).resolve().parent.parent
+    rc = build_site(root, args.include_unreviewed)
+    if rc == 0 and args.include_unreviewed:
+        print(f"プレビュー: {PREVIEW_DIR}/index.html を開いてください")
+    return rc
 
 
 if __name__ == "__main__":

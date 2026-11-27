@@ -16,12 +16,14 @@ ALLOWED_ORIGINS = {"https://www3.jitec.ipa.go.jp", "https://www.ipa.go.jp"}
 
 
 def build_into(tmp, include_unreviewed=False):
+    """data/ と src/ を一時ディレクトリにコピーしてビルドし、出力先ディレクトリを返す
+    （公開ビルドはルート、未レビュー込みは _preview/）。"""
     root = Path(tmp)
     shutil.copytree(REPO / "data", root / "data")
     shutil.copytree(REPO / "src", root / "src")
     rc = B.build_site(root, include_unreviewed=include_unreviewed)
     assert rc == 0, "ビルド失敗"
-    return root
+    return root / "_preview" if include_unreviewed else root
 
 
 def seed_questions():
@@ -176,7 +178,7 @@ def small_spec_root(tmp):
             "domains": counts, "poolTargetMultiplier": 1}
     (root / "data" / "exam_spec.json").write_text(json.dumps(spec), encoding="utf-8")
     assert B.build_site(root, include_unreviewed=True) == 0
-    return root
+    return root / "_preview"
 
 
 class UnreviewedGuardTest(unittest.TestCase):
@@ -223,6 +225,36 @@ class UnreviewedGuardTest(unittest.TestCase):
             self.assertEqual(question_hits(text, chosen), ALL_FIELDS, page)
             for q in others:
                 self.assertEqual(question_hits(text, q), set(), f"{page} {q['id']}")
+
+
+def _generated(root):
+    """root 直下の生成物: PAGES の *.html と assets/css, assets/js 配下のファイル（相対パス → バイト列）。"""
+    out = {}
+    for p in B.PAGES:
+        f = root / p.filename
+        if f.is_file():
+            out[p.filename] = f.read_bytes()
+    for sub in ("css", "js"):
+        d = root / "assets" / sub
+        if d.is_dir():
+            for f in sorted(d.iterdir()):
+                if f.is_file():
+                    out[f"assets/{sub}/{f.name}"] = f.read_bytes()
+    return out
+
+
+class CommittedOutputTest(unittest.TestCase):
+    """リポジトリ直下にコミットされた生成物が、いまのデータと src から作る公開ビルドと一致することを確かめる。"""
+
+    def test_ルートの生成物は公開ビルドとバイト一致する(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        fresh = _generated(build_into(tmp))
+        committed = _generated(REPO)
+        hint = "python -m build.build を実行して生成物を更新してください"
+        self.assertEqual(sorted(committed), sorted(fresh), f"生成物のファイル構成が違う。{hint}")
+        for name in fresh:
+            self.assertTrue(committed[name] == fresh[name], f"{name} が公開ビルドと一致しない。{hint}")
 
 
 if __name__ == "__main__":

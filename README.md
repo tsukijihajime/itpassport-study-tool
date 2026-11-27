@@ -17,11 +17,14 @@ ITパスポート試験の学習用に作る静的サイト。ビルドは Pytho
 # 公開ビルド（レビュー済みの問題・公開可の章だけを含める）
 python -m build.build
 
-# 下書きも含めて確認する場合（公開には使わない）
+# 下書きも含めたプレビュー（公開には使わない。_preview/ に出力する）
 python -m build.build --include-unreviewed
 ```
 
-生成物（`*.html`、`assets/`）はリポジトリ直下に出力し、コミットする。
+公開ビルドの生成物（`*.html`、`assets/`）はリポジトリ直下に出力し、コミットする。
+プレビューは `_preview/` に出力する（`.gitignore` 済みでコミットしない。リポジトリ直下の公開物は上書きしない）。`_preview/index.html` を開いて確認する。ローカルサーバで見る場合は、リポジトリ直下で `python -m http.server 8000` を起動し、`http://localhost:8000/_preview/index.html` を開く。
+
+`tests/py/test_published_site.py` は、リポジトリ直下の生成物が公開ビルドとバイト一致するかも確かめる。データや `src/` を変えたら `python -m build.build` を実行して生成物を更新し、一緒にコミットする。
 
 ## 生成されるページ
 

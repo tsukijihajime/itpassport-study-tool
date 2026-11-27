@@ -44,7 +44,7 @@
 
 ## 6. 最終確認
 
-- [ ] `python -m build.build` を実行する（`--include-unreviewed` は付けない）。
+- [ ] `python -m build.build` を実行する（`--include-unreviewed` は付けない）。下書き込みの確認は `python -m build.build --include-unreviewed` で `_preview/` に出し、`_preview/index.html` で見る（`_preview/` はコミットしない）。
 - [ ] `git status` を見て、生成物の差分がすべてコミットされていることを確認する。
 - [ ] テストを実行して、すべて成功することを確認する。`tests/py/test_published_site.py` は、問題の `review_status` や章の draft マーカーの状態からあるべき出力を導くため、3・4 の作業後もそのまま通る。
   - `python -m unittest discover -s tests/py -t .`
