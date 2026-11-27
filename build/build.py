@@ -121,6 +121,40 @@ def _practice_data(ctx):
             "terms": [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]}
 
 
+_REVIEW_EMPTY = (
+    '<section class="quiz-card" aria-label="復習">'
+    '<p class="quiz-score">まだ問題がありません。</p>'
+    '<p>問題は現在準備中です。公開できる状態になり次第、間違えた問題をここで復習できるようになります。</p>'
+    '</section>')
+
+_REVIEW_APP = """<section id="review-app" class="quiz" aria-label="復習">
+  <h2 id="review-head" hidden></h2>
+  <div class="quiz-status"><span id="review-progress" hidden>-</span></div>
+  <div id="review-empty" class="quiz-card" hidden>
+    <p class="quiz-score">復習する問題はありません。{{practice_link}}</p>
+  </div>
+  <div id="review-card" class="quiz-card" hidden>
+    <p class="quiz-label">最も適切なものを選んでください。</p>
+    <p id="review-stem" class="quiz-prompt" tabindex="-1"></p>
+    <div id="review-figure" class="practice-figure" hidden></div>
+    <ul id="review-choices" class="quiz-choices"></ul>
+    <div id="review-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+  </div>
+  <div id="review-summary" class="quiz-card" hidden></div>
+</section>
+<noscript><p>復習には JavaScript が必要です。</p></noscript>"""
+
+
+def _review_context(ctx):
+    if not ctx["questions"]:
+        return {"app": _REVIEW_EMPTY, "page_scripts": ""}
+    has_practice = any(p.filename == "practice.html" and p.is_available(ctx) for p in PAGES)
+    link = '<a href="practice.html">問題演習に進みましょう</a>' if has_practice else ""
+    return {"app": _REVIEW_APP.replace("{{practice_link}}", link),
+            "page_scripts": '<script src="assets/js/qview.js"></script>'
+                            '<script src="assets/js/review.js"></script>'}
+
+
 def _load_exam_spec(root):
     """data/exam_spec.json を読む。無い・壊れている場合は None（模擬試験は生成しない）。"""
     path = Path(root) / "data" / "exam_spec.json"
@@ -172,6 +206,8 @@ PAGES = [
     Page("mock.html", "模擬試験", "mock.html",
          context=lambda ctx: {"page_scripts": '<script src="assets/js/exam.js"></script>'},
          data=_mock_data, is_available=_mock_available),
+    Page("review.html", "復習", "review.html",
+         context=_review_context, data=_practice_data),
 ]
 
 

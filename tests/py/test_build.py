@@ -16,7 +16,7 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html", "practice.html", "mock.html"):
+    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html", "practice.html", "mock.html", "review.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
     (root / "data" / "primer").mkdir(parents=True)
@@ -132,6 +132,33 @@ class BuildSiteTest(unittest.TestCase):
         self.assertNotIn("使われない用語", page)
         nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("用語クイズ"), nav.index("問題演習"))
+
+    def test_復習ページは問題0件でも生成し空表示でナビ末尾に出る(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        page = (root / "review.html").read_text(encoding="utf-8")
+        self.assertIn("まだ問題がありません。", page)
+        self.assertNotIn("review.js", page)
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertIn("復習", nav)
+        self.assertLess(nav.index("問題演習"), nav.index("復習"))
+
+    def test_復習ページは問題があればqviewからreviewの順に読み込む(self):
+        q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
+             "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
+             "wrong_notes": ["x", "", "y", "z"], "terms": [], "difficulty": 1,
+             "review_status": "draft", "created": "2026-11-27"}
+        root = make_root(self.tmp)
+        (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
+        page = (root / "review.html").read_text(encoding="utf-8")
+        self.assertIn('id="review-app"', page)
+        self.assertIn('id="itp-data"', page)
+        self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/review.js"))
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertLess(nav.index("問題演習"), nav.index("復習"))
+        self.assertEqual(B.build_site(root), 0)  # 公開ビルドでは空表示に戻る
+        self.assertNotIn("review.js", (root / "review.html").read_text(encoding="utf-8"))
 
     def test_用語がなければ用語クイズは生成しない(self):
         root = make_root(self.tmp)
