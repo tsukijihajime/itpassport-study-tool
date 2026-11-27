@@ -15,11 +15,20 @@
     var b = backend === undefined ? defaultBackend() : backend;
     var mem = {};
     var store = { available: !!b };
+    var listeners = [];
+    store.onUnavailable = function (cb) {
+      if (!store.available) cb(); else listeners.push(cb);
+    };
 
     // 書き込み不能になった時点で、それまでの値をメモリへ移して以降はメモリのみ使う。
     function toMemory() {
+      var was = store.available;
       store.available = false;
       b = null;
+      if (was) {
+        var ls = listeners.splice(0);
+        for (var i = 0; i < ls.length; i++) { try { ls[i](); } catch (e) { /* 無視 */ } }
+      }
     }
 
     store.get = function (key, fallback) {
@@ -46,7 +55,13 @@
 
     // 起動時の読み取り可否を確認（getItem が投げる backend を検出）。
     if (b) {
-      try { b.getItem(PREFIX + '__probe'); } catch (e) { toMemory(); }
+      try {
+        b.getItem(PREFIX + '__probe');
+        b.setItem(PREFIX + '__probe', '1');
+      } catch (e) { toMemory(); }
+      if (b && typeof b.removeItem === 'function') {
+        try { b.removeItem(PREFIX + '__probe'); } catch (e) { /* 無視 */ }
+      }
     }
     return store;
   }

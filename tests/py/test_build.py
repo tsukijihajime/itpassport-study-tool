@@ -48,7 +48,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(B.build_site(root), 0)
         html = (root / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="storage-warning"', html)
-        for js in ("storage.js", "progress.js", "home.js"):
+        for js in ("storage.js", "progress.js", "common.js", "home.js"):
             self.assertIn(f'src="assets/js/{js}"', html)
         self.assertLess(html.index("storage.js"), html.index("home.js"))
 

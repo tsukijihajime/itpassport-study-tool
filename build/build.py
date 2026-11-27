@@ -92,7 +92,8 @@ def build_site(root, include_unreviewed=False):
             active=p.filename, nav=nav, context=context)
 
     for name, text in outputs.items():
-        (root / name).write_text(text, encoding="utf-8")
+        with open(root / name, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
     _copy_assets(root)
     return 0
 

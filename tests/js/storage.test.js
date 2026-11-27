@@ -39,9 +39,11 @@ test('getItem が例外を投げる backend は available=false でメモリ動�
 });
 
 test('setItem が例外を投げたら値を失わず available=false に切替', () => {
-  const b = fakeBackend({ setItem() { throw new Error('quota'); } });
+  let fail = false;
+  const b = fakeBackend({ setItem(k, v) { if (fail) throw new Error('quota'); this._m.set(k, v); } });
   const s = createStore(b);
   assert.strictEqual(s.available, true);
+  fail = true;
   s.set('k', { v: 1 });
   assert.strictEqual(s.available, false);
   assert.deepStrictEqual(s.get('k', null), { v: 1 });
@@ -75,4 +77,32 @@ test('initStorageWarning: 不可なら表示し文言を設定、可なら隠す
   initStorageWarning({ available: true }, doc);
   assert.strictEqual(el.hidden, true);
   initStorageWarning({ available: false }, { getElementById: () => null });
+});
+
+test('setItem だけ throw する backend は作成直後に available=false', () => {
+  const b = fakeBackend({ setItem() { throw new Error('quota 0'); } });
+  const s = createStore(b);
+  assert.strictEqual(s.available, false);
+  s.set('k', 1);
+  assert.strictEqual(s.get('k', 0), 1);
+});
+
+test('onUnavailable: 後から書込みで flip したとき通知される', () => {
+  let fail = false;
+  const b = fakeBackend({ setItem(k, v) { if (fail) throw new Error('q'); this._m.set(k, v); } });
+  const s = createStore(b);
+  let n = 0;
+  s.onUnavailable(() => { n++; });
+  assert.strictEqual(n, 0);
+  fail = true;
+  s.set('a', 1);
+  assert.strictEqual(n, 1);
+  s.onUnavailable(() => { n++; });
+  assert.strictEqual(n, 2);
+});
+
+test('プローブのキーは残らない', () => {
+  const b = fakeBackend({ removeItem(k) { this._m.delete(k); } });
+  createStore(b);
+  assert.strictEqual(b._m.size, 0);
 });

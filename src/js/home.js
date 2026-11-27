@@ -1,12 +1,10 @@
-/* トップページ: 進捗サマリ描画と保存不可バナー。 */
+/* トップページ: 進捗サマリ描画（ストアは common.js が ITP.store に用意する）。 */
 (function () {
   'use strict';
   var ITP = window.ITP;
-  var store = ITP.createStore();
-  ITP.initStorageWarning(store, document);
   var el = document.getElementById('progress-summary');
   if (!el) return;
-  var s = ITP.summary(store);
+  var s = ITP.summary(ITP.store);
   if (s.answered === 0) {
     el.innerHTML = '<p class="muted">まだ学習記録がありません。</p>';
     return;
