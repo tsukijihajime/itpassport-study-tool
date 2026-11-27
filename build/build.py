@@ -35,9 +35,9 @@ class Page:
 DRAFT_MARKER = "<!-- draft -->"
 # 最初の空でない行の先頭にある draft マーカー（大文字小文字・空白の有無を問わない。直後に改行がなくてもよい）
 _DRAFT_HEAD = re.compile(r"<!--\s*draft\s*-->", re.I)
-# draft を含む HTML コメント（マーカーの書き損じの検出用）
-_DRAFT_LIKE = re.compile(r"<!--.*?draft.*?-->", re.I | re.S)
-_DRAFT_SCAN_LINES = 5
+# HTML コメント（閉じていないコメントはファイル末尾まで）。draft を含むものを全体から探す
+_COMMENT = re.compile(r"<!--(.*?)(?:-->|\Z)", re.S)
+_DRAFT_WORD = re.compile(r"draft", re.I)
 _CHAPTER_HEADING = re.compile(r'<h2\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', re.S)
 
 
@@ -47,21 +47,26 @@ class ChapterError(ValueError):
 
 def _is_draft_chapter(name, text):
     """最初の空でない行が draft マーカーで始まれば True。
-    先頭 5 行以内に draft を含むコメントがあるのにマーカーと判定できなければ ChapterError（公開しない側に倒す）。"""
+    章ファイル全体を見て、その先頭マーカー以外に draft を含む HTML コメントが 1 つでもあれば
+    ChapterError（公開しない側に倒す。本文中の単語や属性値の draft、draft を含まないコメントは対象外）。"""
     lines = text.split(chr(10))
     idx = next((i for i, line in enumerate(lines) if line.strip()), None)
     if idx is None:
         return False
     head = lines[idx].strip()
-    if _DRAFT_HEAD.match(head):
-        return True
-    window = chr(10).join(lines[:idx + _DRAFT_SCAN_LINES])
-    if _DRAFT_LIKE.search(window):
+    is_draft = bool(_DRAFT_HEAD.match(head))
+    marker_at = None
+    if is_draft:
+        marker_at = sum(len(line) + 1 for line in lines[:idx]) + len(lines[idx]) - len(lines[idx].lstrip())
+    for m in _COMMENT.finditer(text):
+        if m.start() == marker_at or not _DRAFT_WORD.search(m.group(1)):
+            continue
+        lineno = text.count(chr(10), 0, m.start()) + 1
         raise ChapterError(
-            f"入門講座の章 {name} の先頭付近に draft を含むコメントがあるが、最初の行の draft マーカー"
-            f"（{DRAFT_MARKER}）として判定できない。下書きなら最初の行を {DRAFT_MARKER} にし、"
+            f"入門講座の章 {name} の {lineno} 行目に draft を含むコメントがあるが、最初の行の draft マーカー"
+            f"（{DRAFT_MARKER}）として判定できない。下書きなら最初の行だけを {DRAFT_MARKER} にし、"
             "公開するならそのコメントを削除してください。")
-    return False
+    return is_draft
 
 
 def _primer_chapters(root, include_unreviewed):

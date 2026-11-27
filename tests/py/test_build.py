@@ -462,6 +462,53 @@ class PrimerBuildTest(unittest.TestCase):
                 self.assertIn("draft", err.getvalue())
                 self.assertFalse((self.root / "index.html").exists())
 
+    def _fails_at(self, text, line):
+        for f in self.pdir.glob("*.html"):
+            f.unlink()
+        (self.pdir / "ch1_a.html").write_text(text, encoding="utf-8")
+        for include in (False, True):
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(B.build_site(self.root, include_unreviewed=include), 1)
+            msg = err.getvalue()
+            self.assertIn("ch1_a.html", msg)
+            self.assertIn(f"{line} 行目", msg)
+            self.assertIn("draft", msg)
+        self.assertFalse((self.root / "primer.html").exists())
+
+    def test_章の途中や6行目以降のdraftコメントもビルド失敗(self):
+        nl = chr(10)
+        head = '<section><h2 id="ch1">第1章 第一</h2>' + nl
+        filler = "".join(f"<p>本文{i}</p>" + nl for i in range(2, 9))  # 2〜8 行目
+        cases = {
+            "9行目": (head + filler + "<!-- draft -->" + nl + "</section>" + nl, 9),
+            "章の途中": (head + "<p>前半</p>" + nl + "<p>途中<!-- draft --></p>" + nl + filler + "</section>", 3),
+            "大文字": (head + filler + "<!-- DRAFT -->" + nl, 9),
+            "空白なし": (head + filler + "<!--draft-->" + nl, 9),
+            "複数行コメント": (head + filler + "<!--" + nl + "  TODO: 図を差し替える" + nl + "  まだ Draft -->" + nl, 9),
+            "閉じていないコメント": (head + filler + "<!-- draft のまま" + nl + "</section>" + nl, 9),
+        }
+        for label, (text, line) in cases.items():
+            with self.subTest(label):
+                self._fails_at(text, line)
+
+    def test_先頭の有効マーカーに加えて本文中にもdraftコメントがあればビルド失敗(self):
+        nl = chr(10)
+        text = "<!-- draft -->" + nl + '<section><h2 id="ch1">第1章 第一</h2>' + nl + "<p>a</p>" + nl + "<!-- draft -->" + nl
+        self._fails_at(text, 4)
+
+    def test_draftコメント以外のdraftの語は誤検知しない(self):
+        nl = chr(10)
+        text = ("<!-- 第1章 -->" + nl + '<section><h2 id="ch1">第1章 第一</h2>' + nl +
+                "<p>draft（下書き）という単語</p>" + nl +
+                '<p class="draft-note">注記</p>' + nl +
+                "<!-- 図の説明 -->" + nl +
+                "<pre><code>&lt;!-- draft --&gt; と書くと下書き</code></pre>" + nl +
+                "<p>DRAFT</p><!-- 補足 -->" + nl + "</section>" + nl)
+        self.write("ch1_a.html", text)
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertIn("draft（下書き）という単語", self.primer())
+
     def test_章に見出しidがなければ失敗(self):
         self.write("ch1_a.html", "<section><p>見出しなし</p></section>")
         err = io.StringIO()
