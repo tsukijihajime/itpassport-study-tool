@@ -1,5 +1,7 @@
 """静的サイトのビルド。python -m build.build [--include-unreviewed]"""
 import argparse
+import html
+import re
 import shutil
 import sys
 from dataclasses import dataclass
@@ -28,10 +30,45 @@ class Page:
     title: Optional[str] = None
 
 
+DRAFT_MARKER = "<!-- draft -->"
+_CHAPTER_HEADING = re.compile(r'<h2\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', re.S)
+
+
+def _primer_chapters(root, include_unreviewed):
+    """data/primer/ch*.html をファイル名順に読む。先頭行が draft マーカーの章は公開ビルドで除外。
+    戻り値: (全章ファイル数, [(ファイル名, 本文)])"""
+    pdir = Path(root) / "data" / "primer"
+    files = sorted(pdir.glob("ch*.html")) if pdir.is_dir() else []
+    chapters = []
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        draft = text.split(chr(10), 1)[0].strip() == DRAFT_MARKER
+        if draft and not include_unreviewed:
+            continue
+        chapters.append((f.name, text))
+    return len(files), chapters
+
+
+def _primer_context(ctx):
+    toc, bodies = [], []
+    for _name, text in ctx["primer_chapters"]:
+        m = _CHAPTER_HEADING.search(text)
+        toc.append(f'<li><a href="#{html.escape(m.group(1))}">{m.group(2)}</a></li>')
+        bodies.append(text)
+    return {
+        "toc": chr(10).join(toc),
+        "chapters": chr(10).join(bodies),
+        "page_scripts": '<script src="assets/js/radix.js"></script>'
+                        '<script src="assets/js/primer.js"></script>',
+    }
+
+
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
     Page("index.html", "トップ", "index.html", title=SITE_TITLE,
          context=lambda ctx: {"page_scripts": '<script src="assets/js/home.js"></script>'}),
+    Page("primer.html", "入門", "primer.html", context=_primer_context,
+         is_available=lambda ctx: bool(ctx["primer_chapters"])),
 ]
 
 
@@ -72,7 +109,18 @@ def build_site(root, include_unreviewed=False):
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    ctx = {"root": root, "terms": terms, "questions": questions}
+    total, chapters = _primer_chapters(root, include_unreviewed)
+    if total == 0:
+        print("入門講座の章ファイルがありません: data/primer/ch*.html を置いてください。",
+              file=sys.stderr)
+        return 1
+    for name, text in chapters:
+        if not _CHAPTER_HEADING.search(text):
+            print(f'入門講座の章 {name} に id 付きの <h2> 見出しがありません。', file=sys.stderr)
+            return 1
+
+    ctx = {"root": root, "terms": terms, "questions": questions,
+           "primer_chapters": chapters}
     pages = [p for p in PAGES if p.is_available(ctx)]
     nav = [(p.filename, p.label) for p in pages]
     tpl_dir = root / "src" / "templates"

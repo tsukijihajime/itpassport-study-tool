@@ -16,9 +16,12 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html"):
+    for name in ("base.html", "index.html", "primer.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
+    (root / "data" / "primer").mkdir(parents=True)
+    (root / "data" / "primer" / "ch1_x.html").write_text(
+        '<section><h2 id="ch1">第1章 ダミー</h2></section>', encoding="utf-8")
     if terms is not None:
         (root / "data" / "terms.json").write_text(
             json.dumps(terms, ensure_ascii=False), encoding="utf-8")
@@ -90,6 +93,78 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(B.build_site(root), 0)
         self.assertTrue((root / "extra.html").exists())
         self.assertIn("追加", (root / "index.html").read_text(encoding="utf-8"))
+
+
+def chapter(n, title, draft=False):
+    head = "<!-- draft -->" + chr(10) if draft else ""
+    return f'{head}<section><h2 id="ch{n}">第{n}章 {title}</h2><p>本文{n}</p></section>' + chr(10)
+
+
+class PrimerBuildTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.root = make_root(self.tmp)
+        self.pdir = self.root / "data" / "primer"
+        for f in self.pdir.glob("*.html"):
+            f.unlink()
+
+    def write(self, name, text):
+        (self.pdir / name).write_text(text, encoding="utf-8")
+
+    def primer(self):
+        return (self.root / "primer.html").read_text(encoding="utf-8")
+
+    def test_2章が章番号順に目次付きで出る(self):
+        self.write("ch2_b.html", chapter(2, "第二"))
+        self.write("ch1_a.html", chapter(1, "第一"))
+        self.assertEqual(B.build_site(self.root), 0)
+        html = self.primer()
+        self.assertLess(html.index("第1章 第一"), html.index("第2章 第二"))
+        self.assertIn('href="#ch1"', html)
+        self.assertIn('href="#ch2"', html)
+        # 目次は本文より前
+        self.assertLess(html.index('href="#ch2"'), html.index("本文1"))
+        self.assertIn('assets/js/radix.js', html)
+        self.assertIn('assets/js/primer.js', html)
+        self.assertLess(html.index("radix.js"), html.index("primer.js"))
+
+    def test_章ファイル0件はビルド失敗で何も書かない(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(B.build_site(self.root), 1)
+        self.assertIn("入門", err.getvalue())
+        self.assertFalse((self.root / "index.html").exists())
+        self.assertFalse((self.root / "assets").exists())
+
+    def test_全章draftの公開ビルドはprimerもnavも出ない(self):
+        self.write("ch1_a.html", chapter(1, "第一", draft=True))
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "primer.html").exists())
+        self.assertNotIn("入門", (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0])
+
+    def test_draft章はinclude_unreviewedで含まれ公開では除外される(self):
+        self.write("ch1_a.html", chapter(1, "第一"))
+        self.write("ch2_b.html", chapter(2, "第二", draft=True))
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertIn("第1章 第一", self.primer())
+        self.assertNotIn("第2章 第二", self.primer())
+        self.assertEqual(B.build_site(self.root, include_unreviewed=True), 0)
+        self.assertIn("第2章 第二", self.primer())
+        self.assertIn("入門", (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0])
+
+    def test_navの順序はトップ_入門(self):
+        self.write("ch1_a.html", chapter(1, "第一"))
+        B.build_site(self.root)
+        nav = (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertLess(nav.index("トップ"), nav.index("入門"))
+
+    def test_章に見出しidがなければ失敗(self):
+        self.write("ch1_a.html", "<section><p>見出しなし</p></section>")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(B.build_site(self.root), 1)
+        self.assertTrue(err.getvalue())
 
 
 if __name__ == "__main__":

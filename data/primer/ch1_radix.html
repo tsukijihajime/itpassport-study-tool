@@ -1,0 +1,159 @@
+<!-- draft -->
+<section class="chapter" aria-labelledby="ch1">
+<h2 id="ch1">第1章 数の表し方（2進数・10進数・16進数）</h2>
+<p class="chapter-lead">コンピュータの中で数がどう扱われているかを、ゼロから順に見ていきます。電卓が使えれば十分で、数学の知識は要りません。</p>
+
+<h3>1. なぜ 2進数なのか</h3>
+<p>コンピュータの部品は、電気が「流れている」か「流れていない」かの 2 つの状態を区別するのが得意です。身近な例で言えば、照明のスイッチの「入（オン）」と「切（オフ）」です。</p>
+<p>この 2 つの状態を、数字の <strong>1</strong>（オン）と <strong>0</strong>（オフ）に対応させます。0 と 1 だけで数を書き表す方法を <strong>2進数</strong>と呼びます。コンピュータが扱う文字・画像・音も、中身はすべて 0 と 1 の並びです。</p>
+<p>私たちが普段使っている、0〜9 の 10 種類の数字で書く方法は <strong>10進数</strong>です。試験では 2進数・10進数に加えて、<strong>16進数</strong>（後で説明します）も出てきます。</p>
+
+<h3>2. 10進数の桁には意味がある</h3>
+<p>まず、いつも使っている 10進数を見直します。「365」という数は、次のように分解できます。</p>
+<div class="table-wrap">
+<table>
+<caption>10進数 365 の桁の意味</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">百の位</th><th scope="col">十の位</th><th scope="col">一の位</th></tr></thead>
+<tbody>
+<tr><th scope="row">桁の重み</th><td>100</td><td>10</td><td>1</td></tr>
+<tr><th scope="row">その桁の数字</th><td>3</td><td>6</td><td>5</td></tr>
+<tr><th scope="row">値</th><td>3 × 100 = 300</td><td>6 × 10 = 60</td><td>5 × 1 = 5</td></tr>
+</tbody>
+</table>
+</div>
+<p>300 + 60 + 5 = 365 です。左の桁に進むごとに、<strong>重み</strong>（その桁の 1 つ分の大きさ）が 10 倍になっています。10 種類の数字を使い、10 になったら桁が上がるので「10進数」と呼びます。</p>
+<p>2進数も考え方は同じです。違うのは、数字が 0 と 1 の 2 種類だけなので、<strong>2 になったら桁が上がる</strong>点です。重みは 1、2、4、8、16 …と、左へ進むごとに 2 倍になります。</p>
+
+<h3>3. 2進数と 10進数の変換</h3>
+<h4>2進数 → 10進数（重みを足す）</h4>
+<p>2進数の <code>1101</code> を 10進数にします。右の桁から順に、重みを 1、2、4、8 と当てはめます。</p>
+<div class="table-wrap">
+<table>
+<caption>2進数 1101 を 10進数にする</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">左から 4 桁目</th><th scope="col">3 桁目</th><th scope="col">2 桁目</th><th scope="col">右端（1 桁目）</th></tr></thead>
+<tbody>
+<tr><th scope="row">桁の重み</th><td>8</td><td>4</td><td>2</td><td>1</td></tr>
+<tr><th scope="row">その桁の数字</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">値</th><td>8</td><td>4</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>数字が 1 の桁の重みだけを足します。8 + 4 + 0 + 1 = <strong>13</strong> です。つまり、2進数の <code>1101</code> は 10進数の 13 です。</p>
+
+<h4>10進数 → 2進数（2 で割り続ける）</h4>
+<p>10進数の 13 を 2進数にします。<strong>2 で割って、商と余りを書く</strong>ことを、商が 0 になるまで繰り返します。</p>
+<div class="table-wrap">
+<table>
+<caption>13 を 2 で割り続ける</caption>
+<thead><tr><th scope="col">計算</th><th scope="col">商</th><th scope="col">余り</th></tr></thead>
+<tbody>
+<tr><td>13 ÷ 2</td><td>6</td><td>1</td></tr>
+<tr><td>6 ÷ 2</td><td>3</td><td>0</td></tr>
+<tr><td>3 ÷ 2</td><td>1</td><td>1</td></tr>
+<tr><td>1 ÷ 2</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>余りを<strong>下から上へ</strong>（最後に出た余りから順に）並べると、1、1、0、1 です。したがって 13 は 2進数で <code>1101</code> になります。上の「重みを足す」方法で確かめた結果と一致しています。</p>
+<p class="note">下から上へ並べる理由は、最初に出る余りが「一の位」、つまり一番右の桁だからです。</p>
+
+<h3>4. 16進数</h3>
+<p>2進数は、桁が増えると読みにくくなります。たとえば 10進数の 255 は、2進数だと <code>11111111</code> と 8 桁になります。そこで、<strong>2進数の 4 桁をまとめて 1 桁で書く</strong>方法が使われます。これが <strong>16進数</strong>です。</p>
+<p>4 桁の 2進数が表せる値は 0〜15 の 16 通りです。そのため 16進数は 16 種類の記号を使います。0〜9 は数字をそのまま使い、10〜15 には英字の <strong>A〜F</strong> を当てます。</p>
+<div class="table-wrap">
+<table class="radix-table">
+<caption>10進数・2進数・16進数の対応</caption>
+<thead><tr><th scope="col">10進数</th><th scope="col">2進数（4桁）</th><th scope="col">16進数</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0000</td><td>0</td></tr>
+<tr><td>1</td><td>0001</td><td>1</td></tr>
+<tr><td>2</td><td>0010</td><td>2</td></tr>
+<tr><td>3</td><td>0011</td><td>3</td></tr>
+<tr><td>4</td><td>0100</td><td>4</td></tr>
+<tr><td>5</td><td>0101</td><td>5</td></tr>
+<tr><td>6</td><td>0110</td><td>6</td></tr>
+<tr><td>7</td><td>0111</td><td>7</td></tr>
+<tr><td>8</td><td>1000</td><td>8</td></tr>
+<tr><td>9</td><td>1001</td><td>9</td></tr>
+<tr><td>10</td><td>1010</td><td>A</td></tr>
+<tr><td>11</td><td>1011</td><td>B</td></tr>
+<tr><td>12</td><td>1100</td><td>C</td></tr>
+<tr><td>13</td><td>1101</td><td>D</td></tr>
+<tr><td>14</td><td>1110</td><td>E</td></tr>
+<tr><td>15</td><td>1111</td><td>F</td></tr>
+</tbody>
+</table>
+</div>
+<p>16進数でも、桁の考え方は同じです。<strong>16 になったら桁が上がる</strong>ので、右から 1、16、256 …と重みが 16 倍ずつになります。</p>
+
+<h4>例: 255 と FF</h4>
+<ul>
+<li><strong>16進数 → 10進数</strong>: <code>FF</code> は、左の F が 16 の位、右の F が 1 の位です。F は 15 なので、15 × 16 + 15 × 1 = 240 + 15 = <strong>255</strong> です。</li>
+<li><strong>10進数 → 16進数</strong>: 16 で割り続けます。255 ÷ 16 = 商 15、余り 15（F）。15 ÷ 16 = 商 0、余り 15（F）。余りを下から並べて <code>FF</code> です。</li>
+<li><strong>2進数との関係</strong>: <code>FF</code> の F は 2進数で <code>1111</code> なので、2進数にすると <code>1111 1111</code>（8 桁）です。2進数の 4 桁が、16進数の 1 桁にぴったり対応しています。</li>
+</ul>
+
+<h4>2進数と 16進数の行き来</h4>
+<p>2進数の <code>10111100</code> を 16進数にしてみます。右から 4 桁ずつ区切ります。</p>
+<ul>
+<li><code>1011</code> は 10進数で 11 なので、16進数の <strong>B</strong></li>
+<li><code>1100</code> は 10進数で 12 なので、16進数の <strong>C</strong></li>
+</ul>
+<p>つなげて <code>BC</code> です。逆向きも同じで、16進数の 1 桁を 2進数 4 桁に置き換えるだけです。</p>
+
+<p class="note">プログラムなどでは、16進数であることを示すために <code>0xFF</code> のように先頭に <code>0x</code> を付けて書くことがあります。<code>0x</code> は「ここから 16進数」という目印で、数の大きさには関係しません。</p>
+
+<h3>5. 変換ウィジェットで試す</h3>
+<p>下の欄に数を入れて、変換元と変換先の進数を選んでください。入力した瞬間に結果が出ます。10進数から変換するときは、割り算の筆算も表示されます。</p>
+<div class="radix-widget" id="radix-widget">
+  <div class="widget-row">
+    <label for="rw-input">変換したい数</label>
+    <input id="rw-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="13">
+  </div>
+  <div class="widget-row">
+    <label for="rw-from">変換元</label>
+    <select id="rw-from">
+      <option value="2">2進数</option>
+      <option value="8">8進数</option>
+      <option value="10" selected>10進数</option>
+      <option value="16">16進数</option>
+    </select>
+    <label for="rw-to">変換先</label>
+    <select id="rw-to">
+      <option value="2" selected>2進数</option>
+      <option value="8">8進数</option>
+      <option value="10">10進数</option>
+      <option value="16">16進数</option>
+    </select>
+  </div>
+  <div id="rw-result" class="widget-result" role="status" aria-live="polite"></div>
+  <div id="rw-steps" class="table-wrap"></div>
+</div>
+
+<h3>6. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 2進数の <code>1011</code> を 10進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>11</strong></p>
+<p>重みは左から 8、4、2、1 です。8 + 0 + 2 + 1 = 11 になります（4 の桁は 0 なので足しません）。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 10進数の 20 を 2進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>10100</strong></p>
+<p>20 ÷ 2 = 10 余り 0、10 ÷ 2 = 5 余り 0、5 ÷ 2 = 2 余り 1、2 ÷ 2 = 1 余り 0、1 ÷ 2 = 0 余り 1。余りを下から並べると 10100 です。確かめ算は 16 + 4 = 20 です。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> 16進数の <code>2A</code> を、10進数と 2進数で表してください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>10進数 42、2進数 101010</strong></p>
+<p>A は 10 なので、2 × 16 + 10 = 32 + 10 = 42 です。2進数は、2 を <code>0010</code>、A を <code>1010</code> に置き換えて <code>0010 1010</code> となり、先頭の 0 を省くと 101010 です。確かめ算は 32 + 8 + 2 = 42 です。</p>
+</details>
+</div>
+</section>
