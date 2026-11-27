@@ -234,3 +234,21 @@ test('scoreByDomain: answers が null・undefined・短い配列でも例外を�
   assert.deepStrictEqual(scoreByDomain(QS, undefined), none);
   assert.deepStrictEqual(scoreByDomain(QS, [0]), { strategy: { correct: 1, total: 2 }, technology: { correct: 0, total: 1 } });
 });
+
+/* ---- E1: 他タブでの終了検知 ---- */
+test('examStatus: 保存なし・不正は gone、別 ID は other、同じ ID は active', () => {
+  for (const bad of [null, undefined, 'x', 1, [], {}]) {
+    assert.strictEqual(exam.examStatus(bad, 'e1'), 'gone', JSON.stringify(bad));
+  }
+  assert.strictEqual(exam.examStatus({ examId: 'e2', questionIds: ['q1'] }, 'e1'), 'other');
+  assert.strictEqual(exam.examStatus({ questionIds: ['q1'] }, 'e1'), 'other');
+  assert.strictEqual(exam.examStatus({ examId: 'e1', questionIds: ['q1'] }, 'e1'), 'active');
+  assert.strictEqual(exam.examStatus({ examId: 'e1', questionIds: ['q1'] }, null), 'other');
+});
+
+test('newExamId: 時刻と乱数から文字列を作り、乱数が違えば別の ID', () => {
+  const a = exam.newExamId(NOW, () => 0.1), b = exam.newExamId(NOW, () => 0.2);
+  assert.strictEqual(typeof a, 'string');
+  assert.notStrictEqual(a, b);
+  assert.strictEqual(exam.newExamId(NOW, () => 0.1), a);
+});

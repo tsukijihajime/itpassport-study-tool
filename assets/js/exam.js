@@ -83,6 +83,13 @@
              questions: qs, answers: ans, deadlineMs: saved.deadlineMs, examId: examId };
   }
 
+  /* 保存済みの試験（exam:current）と、このタブの試験 ID の関係。
+     'gone'（保存なし・不正。他タブで提出・破棄された）/ 'other'（別の試験）/ 'active'（このタブの試験）。 */
+  function examStatus(saved, ownId) {
+    if (!isPlainObject(saved) || !Array.isArray(saved.questionIds)) return 'gone';
+    return typeof ownId === 'string' && saved.examId === ownId ? 'active' : 'other';
+  }
+
   /* 回答を受け付けてよいか（提出済み・期限（remainingMs が 0）後は false）。 */
   function canAnswer(deadlineMs, nowMs, submitted) {
     return !submitted && typeof deadlineMs === 'number' && remainingMs(deadlineMs, nowMs) > 0;
@@ -122,7 +129,8 @@
   var api = { pickQuestions: pickQuestions, remainingMs: remainingMs,
               scoreByDomain: scoreByDomain, totalScore: totalScore,
               provisionalNotice: provisionalNotice, resultGuide: resultGuide,
-              newExamId: newExamId, restoreExam: restoreExam, canAnswer: canAnswer };
+              newExamId: newExamId, restoreExam: restoreExam, canAnswer: canAnswer,
+              examStatus: examStatus };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -163,13 +171,46 @@
   var domainsNoteEl = $('mock-domains-note');
   if (domainsNoteEl && spec.domainsNote) { domainsNoteEl.textContent = spec.domainsNote; domainsNoteEl.hidden = false; }
 
+  /* examId: このタブの試験の ID。ended: 他タブで提出・破棄されたため、このタブでは続けられない。 */
   var questions = [], answers = [], deadlineMs = 0, idx = 0, submitted = false, timer = null;
+  var examId = null, ended = false;
 
-  function save() {
-    store.set(KEY, { questionIds: questions.map(function (q) { return q.id; }),
+  function writeSaved() {
+    store.set(KEY, { examId: examId, questionIds: questions.map(function (q) { return q.id; }),
                      answers: answers.slice(), deadlineMs: deadlineMs });
   }
-  function clearSaved() { store.set(KEY, null); }
+  /* 保存済みの試験がこのタブの試験のままか。違えば終了済みにして false。 */
+  function stillActive() {
+    if (ended) return false;
+    if (examStatus(store.get(KEY, null), examId) === 'active') return true;
+    endElsewhere();
+    return false;
+  }
+  /* 保存済みの試験が同じ examId のときだけ書く（他タブが提出・破棄した試験を復活させない）。 */
+  function save() {
+    if (!stillActive()) return false;
+    writeSaved();
+    return true;
+  }
+  function clearSaved() { store.remove(KEY); }
+
+  /* 他タブで提出・破棄・別の試験の開始があった：回答・提出を止め、結果は出さない。 */
+  function endElsewhere() {
+    if (ended || submitted) return;
+    ended = true;
+    stopTimer();
+    $('mock-confirm').hidden = true;
+    $('mock-submit').disabled = true;
+    var btns = $('mock-choices').querySelectorAll('button');
+    for (var k = 0; k < btns.length; k++) btns[k].disabled = true;
+    var gone = $('mock-gone');
+    gone.hidden = false;
+    $('mock-gone-text').textContent = 'この試験は別のタブで提出されたか、終了しました。';
+  }
+  /* 試験中に限り、他タブの変化を確かめる。 */
+  function checkElsewhere() {
+    if (examId && !submitted && !ended) stillActive();
+  }
 
   function fmt(ms) {
     var s = Math.ceil(ms / 1000);
@@ -188,16 +229,25 @@
     tick();
     if (!submitted) timer = setInterval(tick, 1000);
   }
-  document.addEventListener('visibilitychange', function () { if (timer) tick(); });
+  document.addEventListener('visibilitychange', function () { checkElsewhere(); if (timer) tick(); });
 
   function unanswered() {
     return answers.filter(function (a) { return a === null; }).length;
   }
 
   /* ---- 開始・再開 ---- */
-  function begin(qs, ans, deadline) {
-    questions = qs; answers = ans; deadlineMs = deadline; idx = 0; submitted = false;
+  /* restoreExam の結果をこのタブの試験として引き継ぐ（旧形式に付けた新しい ID も保存する）。 */
+  function adopt(r) {
+    questions = r.questions; answers = r.answers; deadlineMs = r.deadlineMs; examId = r.examId;
+    submitted = false; ended = false;
+    writeSaved();
+  }
+
+  function begin() {
+    idx = 0; submitted = false; ended = false;
     $('mock-confirm').hidden = true;
+    $('mock-gone').hidden = true;
+    $('mock-submit').disabled = false;
     renderNav();
     showQuestion();
     show('mock-exam');
@@ -211,11 +261,12 @@
       $('mock-start-error').textContent = '問題数が足りないため開始できません。';
       return;
     }
-    var ans = r.questions.map(function () { return null; });
-    questions = r.questions; answers = ans;
+    questions = r.questions;
+    answers = r.questions.map(function () { return null; });
     deadlineMs = Date.now() + spec.minutes * 60 * 1000;
-    save();
-    begin(questions, answers, deadlineMs);
+    examId = newExamId(Date.now(), Math.random);
+    writeSaved();
+    begin();
   }
 
   /* 保存済みの試験を読む（判定は純関数 restoreExam）。 */
@@ -272,6 +323,7 @@
       var li = el('li');
       var b = el('button', 'quiz-choice', MARKS[i] + '　' + c);
       b.type = 'button';
+      b.disabled = ended;
       b.setAttribute('aria-pressed', answers[idx] === i ? 'true' : 'false');
       b.addEventListener('click', function () { choose(i); });
       li.appendChild(b);
@@ -282,9 +334,11 @@
   }
 
   function choose(i) {
+    if (ended) return;
     if (!canAnswer(deadlineMs, Date.now(), submitted)) { tick(); return; }
+    if (!stillActive()) return;
     answers[idx] = i;
-    save();
+    if (!save()) return;
     var btns = $('mock-choices').querySelectorAll('button');
     for (var k = 0; k < btns.length; k++) btns[k].setAttribute('aria-pressed', k === i ? 'true' : 'false');
     renderNav();
@@ -301,7 +355,8 @@
 
   /* ---- 提出・結果 ---- */
   function submit() {
-    if (submitted) return;
+    if (submitted || ended) return;
+    if (!stillActive()) return;  // 他タブで提出済みなら recordAnswer を呼ばない
     submitted = true;
     stopTimer();
     questions.forEach(function (q, i) {
@@ -388,10 +443,20 @@
   });
   $('mock-resume-yes').addEventListener('click', function () {
     var r = restore();
-    if (r.action === 'resume') begin(r.questions, r.answers, r.deadlineMs);
-    else if (r.action === 'expired') { questions = r.questions; answers = r.answers; deadlineMs = r.deadlineMs; submit(); }
+    if (r.action === 'resume') { adopt(r); begin(); }
+    else if (r.action === 'expired') { adopt(r); submit(); }
     else { clearSaved(); show('mock-start'); }
   });
+  $('mock-gone-new').addEventListener('click', function () {
+    show('mock-start');
+    $('mock-begin').focus();
+  });
+  /* 他タブでの提出・破棄を storage イベントで検知する（store が localStorage のときだけ届く）。 */
+  if (typeof root.addEventListener === 'function') {
+    root.addEventListener('storage', function (e) {
+      if (store.available && (e.key === 'itp:v1:' + KEY || e.key === null)) checkElsewhere();
+    });
+  }
   $('mock-resume-no').addEventListener('click', function () {
     clearSaved();
     show('mock-start');
@@ -403,7 +468,7 @@
     if (store.get(KEY, null) !== null) clearSaved();
     show('mock-start');
   } else if (saved.action === 'expired') {
-    questions = saved.questions; answers = saved.answers; deadlineMs = saved.deadlineMs;
+    adopt(saved);
     submit();
   } else {
     show('mock-resume');

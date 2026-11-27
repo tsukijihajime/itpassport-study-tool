@@ -60,3 +60,123 @@ test('E2: 期限を過ぎた後（次の tick 前）の回答は採用も保存�
   const p = progressOf(env);
   assert.ok(!p || Object.keys(p.answered).length === 0, '期限後の回答が記録された');
 });
+
+/* ---- E1: 2 タブ ---- */
+const GONE_TEXT = 'この試験は別のタブで提出されたか、終了しました。';
+/* A が開始し、B が同じ試験を再開した状態を作る */
+function twoTabs() {
+  const env = setup();
+  const a = open(env);
+  a.click('mock-begin');
+  const b = open(env);
+  assert.deepStrictEqual(b.visibleScreen(), ['mock-resume']);
+  b.click('mock-resume-yes');
+  assert.deepStrictEqual(b.visibleScreen(), ['mock-exam']);
+  return { env, a, b };
+}
+function submitAll(tab) {
+  tab.click('mock-submit');
+  tab.click('mock-confirm-yes');
+}
+function assertGone(tab) {
+  assert.ok(!tab.$('mock-gone').hidden, '終了済みの表示が出ていない');
+  assert.strictEqual(tab.$('mock-gone-text').textContent, GONE_TEXT);
+  assert.strictEqual(tab.$('mock-gone').getAttribute('role'), 'alert');
+  assert.strictEqual(tab.$('mock-submit').disabled, true);
+  assert.ok(tab.$('mock-result').hidden, '結果を出してはいけない');
+  assert.ok(tab.$('mock-choices').querySelectorAll('button').every((x) => x.disabled), '回答できてしまう');
+}
+
+test('E1: 開始・再開した試験は examId を持ち、再開しても同じ ID', () => {
+  const { env } = twoTabs();
+  const s = savedOf(env);
+  assert.strictEqual(typeof s.examId, 'string');
+  assert.ok(s.examId.length > 0);
+});
+
+test('E1: A が提出した後に B が回答しても書き戻さず、終了済み表示になる', () => {
+  const { env, a, b } = twoTabs();
+  a.choose(0);
+  submitAll(a);
+  assert.deepStrictEqual(a.visibleScreen(), ['mock-result']);
+  assert.strictEqual(env.backend.getItem(KEY), null);
+  const before = env.backend.getItem('itp:v1:progress');
+  b.choose(1);
+  assert.strictEqual(env.backend.getItem(KEY), null, '提出済みの試験が書き戻された');
+  assertGone(b);
+  submitAll(b);
+  assert.strictEqual(env.backend.getItem('itp:v1:progress'), before, '回答が二重に記録された');
+  const c = open(env);
+  assert.deepStrictEqual(c.visibleScreen(), ['mock-start'], 'リロード後に再開が出た');
+});
+
+test('E1: A が提出した後に B が（回答せず）提出しても記録しない', () => {
+  const { env, a, b } = twoTabs();
+  a.choose(0);
+  submitAll(a);
+  const before = env.backend.getItem('itp:v1:progress');
+  b.choose(0);  // gone になる前に B の回答を試みる場合も含め、記録は増えない
+  b.click('mock-confirm-yes');
+  assert.strictEqual(env.backend.getItem('itp:v1:progress'), before);
+  assertGone(b);
+});
+
+test('E1: submit 直前の判定（回答なしで提出確認まで進んだ B）', () => {
+  const { env, a, b } = twoTabs();
+  b.click('mock-submit');
+  a.choose(0);
+  submitAll(a);
+  const before = env.backend.getItem('itp:v1:progress');
+  b.click('mock-confirm-yes');
+  assert.strictEqual(env.backend.getItem('itp:v1:progress'), before, 'B の提出で記録が増えた');
+  assertGone(b);
+});
+
+test('E1: storage イベントで他タブの提出を検知して終了済みにする', () => {
+  const { env, a, b } = twoTabs();
+  submitAll(a);
+  b.fireWindow('storage', { key: KEY, newValue: null });
+  assertGone(b);
+  assert.strictEqual(env.backend.getItem(KEY), null);
+});
+
+test('E1: 無関係なキーの storage イベントでは何もしない', () => {
+  const { b } = twoTabs();
+  b.fireWindow('storage', { key: 'itp:v1:progress', newValue: '{}' });
+  assert.ok(b.$('mock-gone').hidden);
+});
+
+test('E1: 他タブで別の試験が始まったら、古いタブの回答は書かない', () => {
+  const { env, a, b } = twoTabs();
+  submitAll(a);
+  a.click('mock-begin');  // 「もう一度受ける」の後の開始と同じ
+  const newer = env.backend.getItem(KEY);
+  b.choose(2);
+  assert.strictEqual(env.backend.getItem(KEY), newer, '別の試験を上書きした');
+  assertGone(b);
+});
+
+test('E1: 終了済みのタブから新しい試験を始められる', () => {
+  const { env, a, b } = twoTabs();
+  submitAll(a);
+  b.choose(1);
+  b.click('mock-gone-new');
+  assert.deepStrictEqual(b.visibleScreen(), ['mock-start']);
+  b.click('mock-begin');
+  assert.ok(b.$('mock-gone').hidden);
+  assert.strictEqual(b.$('mock-submit').disabled, false);
+  b.choose(1);
+  assert.strictEqual(savedOf(env).answers.filter((x) => x === 1).length, 1);
+});
+
+test('E1: 旧形式（examId なし）の保存データは破棄せず ID を付けて再開する', () => {
+  const env = setup();
+  putSaved(env, { questionIds: ['q1', 'q2', 'q3'], answers: [0, null, null], deadlineMs: T0 + 30000 });
+  const tab = open(env);
+  tab.click('mock-resume-yes');
+  const s = savedOf(env);
+  assert.strictEqual(typeof s.examId, 'string');
+  assert.deepStrictEqual(s.answers, [0, null, null]);
+  tab.choose(3);
+  assert.ok(tab.$('mock-gone').hidden);
+});
