@@ -11,7 +11,7 @@ from typing import Callable, Optional
 
 from build.loader import load_questions, load_terms
 from build.render import embed_json, render_page
-from build.schema import validate_questions, validate_terms
+from build.schema import DOMAINS, validate_questions, validate_terms
 
 SITE_TITLE = "ITパスポート学習サイト"
 
@@ -183,17 +183,32 @@ def _load_exam_spec(root):
     return spec if isinstance(spec, dict) and isinstance(spec.get("domains"), dict) else None
 
 
+def _is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
 def _mock_available(ctx):
-    """含める問題プールが spec.domains の分野別必要数を全て満たすときだけ模擬試験を出す。"""
+    """含める問題プールが spec.domains の分野別必要数を全て満たすときだけ模擬試験を出す。
+    spec 自体が不正（分野が既知でない・必要数が 1 以上の整数でない・minutes が正の数でない・
+    totalQuestions が分野合計と一致しない）なら出さない。"""
     spec = ctx["exam_spec"]
-    if not spec or not isinstance(spec.get("minutes"), (int, float)):
+    if not isinstance(spec, dict):
+        return False
+    minutes = spec.get("minutes")
+    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
+        return False
+    need = spec.get("domains")
+    if not isinstance(need, dict) or not need:
+        return False
+    if not all(d in DOMAINS and _is_int(n) and n >= 1 for d, n in need.items()):
+        return False
+    total = spec.get("totalQuestions")
+    if not _is_int(total) or total != sum(need.values()):
         return False
     counts = {}
     for q in ctx["questions"]:
         counts[q["domain"]] = counts.get(q["domain"], 0) + 1
-    need = spec["domains"]
-    return bool(need) and all(
-        isinstance(n, int) and counts.get(d, 0) >= n for d, n in need.items())
+    return all(counts.get(d, 0) >= n for d, n in need.items())
 
 
 def _mock_data(ctx):

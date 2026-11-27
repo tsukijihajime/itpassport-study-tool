@@ -3,11 +3,24 @@
   'use strict';
   var KEY = 'progress';
 
+  function isPlainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  /* 保存値を { answered: {id: {correct, ts}}, wrong: [id] } の形に正規化する。
+     壊れた部分（配列・null・型違い）は捨てて初期形から続行し、読める記録は残す。 */
   function load(store) {
-    var p = store.get(KEY, null);
-    if (!p || typeof p !== 'object') p = {};
-    if (!p.answered || typeof p.answered !== 'object') p.answered = {};
-    if (!Array.isArray(p.wrong)) p.wrong = [];
+    var raw = store.get(KEY, null);
+    var p = isPlainObject(raw) ? raw : {};
+    var answered = {};
+    if (isPlainObject(p.answered)) {
+      Object.keys(p.answered).forEach(function (id) {
+        if (isPlainObject(p.answered[id])) answered[id] = p.answered[id];
+      });
+    }
+    var wrong = Array.isArray(p.wrong)
+      ? p.wrong.filter(function (id, i, a) { return typeof id === 'string' && a.indexOf(id) === i; })
+      : [];
+    p.answered = answered;
+    p.wrong = wrong;
     return p;
   }
 
@@ -35,7 +48,7 @@
     var p = load(store);
     var ids = Object.keys(p.answered);
     var correct = 0;
-    for (var i = 0; i < ids.length; i++) if (p.answered[ids[i]].correct) correct++;
+    for (var i = 0; i < ids.length; i++) if (p.answered[ids[i]].correct === true) correct++;
     return { answered: ids.length, correct: correct, wrong: p.wrong.length };
   }
 

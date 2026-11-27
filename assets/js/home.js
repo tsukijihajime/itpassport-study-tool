@@ -12,5 +12,5 @@
   el.innerHTML = '<ul class="progress-list">' +
     '<li>解答した問題: <strong>' + s.answered + '</strong> 問</li>' +
     '<li>正解: <strong>' + s.correct + '</strong> 問</li>' +
-    '<li>間違えた問題: <strong>' + s.wrong + '</strong> 問</li></ul>';
+    '<li>復習が必要な問題: <strong>' + s.wrong + '</strong> 問</li></ul>';
 })();

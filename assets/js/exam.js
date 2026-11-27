@@ -53,8 +53,14 @@
     return { correct: c, total: t };
   }
 
+  /* 試験仕様が未確認（verified === false）のときの注記。確認済み・不明なら空文字。 */
+  function provisionalNotice(spec) {
+    return spec && spec.verified === false ? '出題数・時間は仮設定です。' : '';
+  }
+
   var api = { pickQuestions: pickQuestions, remainingMs: remainingMs,
-              scoreByDomain: scoreByDomain, totalScore: totalScore };
+              scoreByDomain: scoreByDomain, totalScore: totalScore,
+              provisionalNotice: provisionalNotice };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -281,6 +287,8 @@
     var box = $('mock-result');
     box.textContent = '';
     box.appendChild(el('h2', null, '結果'));
+    var notice = provisionalNotice(spec);
+    if (notice) box.appendChild(el('p', 'mock-notice', notice));
     box.appendChild(el('p', 'quiz-score', '総合 ' + tot.correct + ' / ' + tot.total + ' 問正解（' + pct(tot.correct, tot.total) + '%）'));
     var ul = el('ul', 'quiz-missed');
     Object.keys(by).forEach(function (d) {

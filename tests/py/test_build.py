@@ -470,10 +470,6 @@ class PrimerBuildTest(unittest.TestCase):
         self.assertTrue(err.getvalue())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def mock_question(i, domain):
     return {"id": f"{domain[:2]}{i}", "domain": domain, "category": "c", "q": f"問題{domain}{i}",
             "choices": ["a", "b", "c", "d"], "answer": 0, "explanation": "e",
@@ -536,3 +532,57 @@ class MockBuildTest(unittest.TestCase):
         self.assertEqual(B.build_site(self.root), 0)
         self.assertFalse((self.root / "mock.html").exists())
         self.assertNotIn("模擬試験", self.nav())
+
+
+class MockAvailableTest(unittest.TestCase):
+    """_mock_available: 分野別必要数・時間・総数が正しく、プールが足りるときだけ True。"""
+
+    def ctx(self, spec, counts=None):
+        counts = counts if counts is not None else {"strategy": 5, "management": 5, "technology": 5}
+        qs = [{"domain": d} for d, n in counts.items() for _ in range(n)]
+        return {"exam_spec": spec, "questions": qs}
+
+    def spec(self, **kw):
+        s = {"verified": False, "totalQuestions": 3, "minutes": 5,
+             "domains": {"strategy": 1, "management": 1, "technology": 1}}
+        s.update(kw)
+        return s
+
+    def test_正しいspecとプールならTrue(self):
+        self.assertTrue(B._mock_available(self.ctx(self.spec())))
+
+    def test_必要数が0の分野があればFalse(self):
+        spec = self.spec(totalQuestions=2, domains={"strategy": 1, "management": 0, "technology": 1})
+        self.assertFalse(B._mock_available(self.ctx(spec)))
+
+    def test_全分野0ならFalse(self):
+        spec = self.spec(totalQuestions=0, domains={"strategy": 0, "management": 0, "technology": 0})
+        self.assertFalse(B._mock_available(self.ctx(spec)))
+
+    def test_必要数がboolや整数以外ならFalse(self):
+        for bad in (True, 1.0, "1", None, -1):
+            spec = self.spec(domains={"strategy": bad, "management": 1, "technology": 1})
+            self.assertFalse(B._mock_available(self.ctx(spec)), repr(bad))
+
+    def test_知らない分野があればFalse(self):
+        spec = self.spec(totalQuestions=4, domains={"strategy": 1, "management": 1, "technology": 1, "other": 1})
+        self.assertFalse(B._mock_available(self.ctx(spec, {"strategy": 5, "management": 5, "technology": 5, "other": 5})))
+
+    def test_minutesが0以下や数値以外ならFalse(self):
+        for bad in (0, -10, True, "120", None):
+            self.assertFalse(B._mock_available(self.ctx(self.spec(minutes=bad))), repr(bad))
+
+    def test_totalQuestionsが分野合計と一致しなければFalse(self):
+        for bad in (4, 2, True, "3", None):
+            self.assertFalse(B._mock_available(self.ctx(self.spec(totalQuestions=bad))), repr(bad))
+
+    def test_プール不足ならFalse(self):
+        self.assertFalse(B._mock_available(self.ctx(self.spec(), {"strategy": 1, "management": 1})))
+
+    def test_specなし_domainsが空ならFalse(self):
+        self.assertFalse(B._mock_available(self.ctx(None)))
+        self.assertFalse(B._mock_available(self.ctx(self.spec(totalQuestions=0, domains={}))))
+
+
+if __name__ == "__main__":
+    unittest.main()

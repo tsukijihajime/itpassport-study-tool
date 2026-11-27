@@ -91,3 +91,17 @@ test('scoreByDomain 全問正解・全 null', () => {
 test('totalScore は合計を返す', () => {
   assert.deepStrictEqual(totalScore(scoreByDomain(QS, [0, null, 2])), { correct: 2, total: 3 });
 });
+
+test('provisionalNotice: verified が false のときだけ仮設定の注記を返す', () => {
+  const { provisionalNotice } = require('../../src/js/exam.js');
+  assert.strictEqual(provisionalNotice({ verified: false }), '出題数・時間は仮設定です。');
+  assert.strictEqual(provisionalNotice({ verified: true }), '');
+  assert.strictEqual(provisionalNotice({}), '');
+  assert.strictEqual(provisionalNotice(null), '');
+});
+
+test('結果画面でも provisionalNotice を使って注記を出す（renderResult が参照している）', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../src/js/exam.js'), 'utf8');
+  const body = src.slice(src.indexOf('function renderResult'), src.indexOf('/* ---- 配線 ---- */'));
+  assert.ok(/provisionalNotice\(spec\)/.test(body), 'renderResult に注記がない');
+});
