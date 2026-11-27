@@ -1,0 +1,18 @@
+<h1>用語クイズ</h1>
+<p class="lead">用語の説明を読んで、当てはまる用語を4つから選びます。1セット10問です。結果は学習の進捗には記録されません。</p>
+
+<section id="quiz-app" class="quiz" aria-label="用語クイズ">
+  <div class="quiz-status">
+    <span id="quiz-progress">-</span>
+    <span>経過時間 <span id="quiz-time">00:00</span></span>
+    <span id="quiz-accuracy">正答率 -</span>
+  </div>
+  <div id="quiz-question" class="quiz-card" hidden>
+    <p class="quiz-label">この説明にあてはまる用語はどれですか。</p>
+    <p id="quiz-prompt" class="quiz-prompt"></p>
+    <ul id="quiz-choices" class="quiz-choices"></ul>
+    <div id="quiz-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+  </div>
+  <div id="quiz-summary" class="quiz-card" hidden></div>
+</section>
+<noscript><p>用語クイズには JavaScript が必要です。</p></noscript>

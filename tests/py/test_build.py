@@ -16,7 +16,7 @@ def make_root(tmp, terms=None):
     (root / "data" / "questions").mkdir(parents=True)
     (root / "src" / "css").mkdir(parents=True)
     (root / "src" / "templates").mkdir(parents=True)
-    for name in ("base.html", "index.html", "primer.html", "glossary.html"):
+    for name in ("base.html", "index.html", "primer.html", "glossary.html", "quiz.html"):
         shutil.copy(REPO / "src" / "templates" / name, root / "src" / "templates" / name)
     shutil.copy(REPO / "src" / "css" / "style.css", root / "src" / "css" / "style.css")
     (root / "data" / "primer").mkdir(parents=True)
@@ -88,6 +88,23 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn('src="assets/js/glossary.js"', page)
         nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertIn("用語集", nav)
+
+    def test_用語があれば用語クイズを生成しnavに用語集の後で出す(self):
+        term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
+                "category": "c", "importance": "◎", "desc": "d", "plain": "p", "related": []}
+        root = make_root(self.tmp, terms=[term])
+        self.assertEqual(B.build_site(root), 0)
+        page = (root / "quiz.html").read_text(encoding="utf-8")
+        self.assertIn('id="itp-data"', page)
+        self.assertLess(page.index("assets/js/quizcore.js"), page.index("assets/js/termquiz.js"))
+        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
+        self.assertIn("用語クイズ", nav)
+        self.assertLess(nav.index("用語集"), nav.index("用語クイズ"))
+
+    def test_用語がなければ用語クイズは生成しない(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        self.assertFalse((root / "quiz.html").exists())
 
     def test_is_availableで非表示ページはnavにもファイルにも出ない(self):
         root = make_root(self.tmp)

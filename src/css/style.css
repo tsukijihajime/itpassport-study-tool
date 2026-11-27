@@ -144,3 +144,34 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .glossary-detail-pane { position: static; }
   .term-item .term-detail { margin: 6px 0 4px; }
 }
+
+/* 用語クイズ */
+.quiz-status { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; color: var(--muted); font-size: 0.95rem; }
+.quiz-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.quiz-label { margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
+.quiz-prompt { margin: 0 0 16px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.quiz-choices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quiz-choice, .quiz-next {
+  font: inherit; width: 100%; min-height: 44px; padding: 8px 14px; text-align: left; cursor: pointer;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere;
+}
+.quiz-choice:hover:not(:disabled), .quiz-next:hover { border-color: var(--accent); }
+.quiz-choice:disabled { cursor: default; color: var(--text); opacity: 0.85; }
+.quiz-choice.is-correct { border: 2px solid #2e7d32; padding: 7px 13px; font-weight: 700; }
+.quiz-choice.is-wrong { border: 2px solid #c62828; padding: 7px 13px; text-decoration: line-through; }
+.quiz-next { width: auto; margin-top: 12px; text-align: center; color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.quiz-choice:focus-visible, .quiz-next:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.quiz-feedback { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.quiz-feedback p { margin: 0 0 6px; }
+.quiz-feedback h3 { font-size: 0.95rem; margin: 12px 0 4px; color: var(--accent); }
+.quiz-result { font-size: 1.2rem; font-weight: 700; }
+.quiz-result.ok { color: #2e7d32; }
+.quiz-result.ng { color: #c62828; }
+.quiz-score { font-size: 1.3rem; font-weight: 700; margin: 0 0 4px; }
+.quiz-missed { margin: 0 0 8px; padding-left: 20px; }
+@media (prefers-color-scheme: dark) {
+  .quiz-choice.is-correct { border-color: #81c784; }
+  .quiz-result.ok { color: #81c784; }
+  .quiz-choice.is-wrong { border-color: #ef9a9a; }
+  .quiz-result.ng { color: #ef9a9a; }
+}

@@ -73,6 +73,11 @@ PAGES = [
          context=lambda ctx: {"page_scripts": '<script src="assets/js/glossary.js"></script>'},
          data=lambda ctx: ctx["terms"],
          is_available=lambda ctx: bool(ctx["terms"])),
+    Page("quiz.html", "用語クイズ", "quiz.html",
+         context=lambda ctx: {"page_scripts": '<script src="assets/js/quizcore.js"></script>'
+                                              '<script src="assets/js/termquiz.js"></script>'},
+         data=lambda ctx: ctx["terms"],
+         is_available=lambda ctx: bool(ctx["terms"])),
 ]
 
 
