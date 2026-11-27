@@ -267,6 +267,8 @@
     $('mock-confirm').hidden = true;
     $('mock-gone').hidden = true;
     $('mock-submit').disabled = false;
+    /* 問題一覧は狭い画面では閉じて始める（タイマーと問題を先に見せる）。 */
+    $('mock-nav-box').open = !(typeof root.matchMedia === 'function' && root.matchMedia('(max-width: 600px)').matches);
     renderNav();
     showQuestion();
     show('mock-exam');
@@ -295,6 +297,9 @@
 
   /* ---- 解答画面 ---- */
   function renderNav() {
+    var n = unansweredCount(answers);
+    $('mock-nav-summary').textContent = '問題一覧（未回答 ' + n + ' 問）';
+    $('mock-unanswered').textContent = '未回答 ' + n + ' 問';
     var nav = $('mock-nav');
     nav.textContent = '';
     questions.forEach(function (q, i) {

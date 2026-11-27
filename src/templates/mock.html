@@ -20,11 +20,15 @@
     </div>
   </div>
   <div id="mock-exam" hidden>
-    <div class="quiz-status">
+    <div class="quiz-status mock-bar">
       <span id="mock-progress">-</span>
+      <span id="mock-unanswered">-</span>
       <span>残り時間 <span id="mock-time" role="timer" class="mock-time">--:--</span></span>
     </div>
-    <ul id="mock-nav" class="mock-nav" aria-label="問題番号"></ul>
+    <details id="mock-nav-box" class="mock-nav-box">
+      <summary id="mock-nav-summary">問題一覧</summary>
+      <ul id="mock-nav" class="mock-nav" aria-label="問題番号"></ul>
+    </details>
     <div class="quiz-card">
       <p class="quiz-label">最も適切なものを選んでください。</p>
       <p id="mock-stem" class="quiz-prompt" tabindex="-1"></p>

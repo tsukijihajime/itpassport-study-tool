@@ -334,3 +334,42 @@ test('E4: 図の innerHTML は qview の共有処理だけが行う（exam.js �
   assert.ok(!/innerHTML/.test(src), 'exam.js に innerHTML がある');
   assert.ok(/qview\.renderFigure/.test(src));
 });
+
+/* ---- E5 ---- */
+test('E5: 問題一覧は details/summary で、見出しに未回答数を出し、回答で更新する', () => {
+  const tab = open(setup());
+  tab.click('mock-begin');
+  assert.strictEqual(tab.$('mock-nav-box').tagName, 'DETAILS');
+  assert.strictEqual(tab.$('mock-nav-summary').tagName, 'SUMMARY');
+  assert.strictEqual(tab.$('mock-nav-summary').textContent, '問題一覧（未回答 3 問）');
+  assert.strictEqual(tab.$('mock-unanswered').textContent, '未回答 3 問');
+  tab.choose(1);
+  assert.strictEqual(tab.$('mock-nav-summary').textContent, '問題一覧（未回答 2 問）');
+  assert.strictEqual(tab.$('mock-unanswered').textContent, '未回答 2 問');
+  const labels = tab.$('mock-nav').querySelectorAll('button').map((b) => b.getAttribute('aria-label'));
+  assert.strictEqual(labels.filter((l) => l.endsWith('回答済み')).length, 1);
+});
+
+test('E5: 幅 600px 以下では問題一覧を閉じて始め、それより広ければ開いて始める', () => {
+  const narrow = open(setup(), { narrow: true });
+  narrow.click('mock-begin');
+  assert.strictEqual(narrow.$('mock-nav-box').open, false);
+  const wide = open(setup(), { narrow: false });
+  wide.click('mock-begin');
+  assert.strictEqual(wide.$('mock-nav-box').open, true);
+});
+
+test('E5: 残り時間・進捗の帯は sticky（top:0・背景色・境界線あり）で、問題一覧は帯の後ろ', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '../../src/css/style.css'), 'utf8');
+  const rule = /\.mock-bar\s*\{([^}]*)\}/.exec(css);
+  assert.ok(rule, '.mock-bar の規則がない');
+  assert.match(rule[1], /position:\s*sticky/);
+  assert.match(rule[1], /top:\s*0/);
+  assert.match(rule[1], /background:\s*var\(--surface\)/);
+  assert.match(rule[1], /border[^:]*:\s*1px solid var\(--border\)/);
+  const tpl = fs.readFileSync(path.join(__dirname, '../../src/templates/mock.html'), 'utf8');
+  assert.ok(tpl.indexOf('class="quiz-status mock-bar"') < tpl.indexOf('<details id="mock-nav-box"'));
+  assert.ok(tpl.indexOf('<details id="mock-nav-box"') < tpl.indexOf('id="mock-nav"'));
+  assert.ok(/<span[^>]*id="mock-time"[^>]*role="timer"/.test(tpl));
+});
