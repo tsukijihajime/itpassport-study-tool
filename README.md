@@ -31,7 +31,7 @@ python -m build.build --include-unreviewed
 | ページ | 公開ビルドでの出現条件 |
 |---|---|
 | トップ（`index.html`） | 常に生成。IPA 公式過去問へのリンクを案内する |
-| 入門（`primer.html`） | 先頭行が `<!-- draft -->` でない章（`data/primer/ch*.html`）が 1 つ以上あるとき |
+| 入門（`primer.html`） | 最初の空でない行が `<!-- draft -->`（大文字小文字・空白の有無は問わない）でない章（`data/primer/ch*.html`）が 1 つ以上あるとき。先頭 5 行以内に draft を含むコメントがあるのにマーカーと判定できない章があれば、ビルドを失敗させる |
 | 用語集・用語クイズ | 用語（`data/terms.json`）があるとき |
 | 問題演習（`practice.html`） | 常に生成。レビュー済みの問題が 0 件のときは「準備中」の空状態を表示 |
 | 模擬試験（`mock.html`） | 含める問題プールが `data/exam_spec.json` の分野別必要数をすべて満たすとき |

@@ -32,18 +32,46 @@ class Page:
 
 
 DRAFT_MARKER = "<!-- draft -->"
+# 最初の空でない行の先頭にある draft マーカー（大文字小文字・空白の有無を問わない。直後に改行がなくてもよい）
+_DRAFT_HEAD = re.compile(r"<!--\s*draft\s*-->", re.I)
+# draft を含む HTML コメント（マーカーの書き損じの検出用）
+_DRAFT_LIKE = re.compile(r"<!--.*?draft.*?-->", re.I | re.S)
+_DRAFT_SCAN_LINES = 5
 _CHAPTER_HEADING = re.compile(r'<h2\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', re.S)
 
 
+class ChapterError(ValueError):
+    """章ファイルの draft マーカーが判定できない（公開してよいか分からない）。"""
+
+
+def _is_draft_chapter(name, text):
+    """最初の空でない行が draft マーカーで始まれば True。
+    先頭 5 行以内に draft を含むコメントがあるのにマーカーと判定できなければ ChapterError（公開しない側に倒す）。"""
+    lines = text.split(chr(10))
+    idx = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if idx is None:
+        return False
+    head = lines[idx].strip()
+    if _DRAFT_HEAD.match(head):
+        return True
+    window = chr(10).join(lines[:idx + _DRAFT_SCAN_LINES])
+    if _DRAFT_LIKE.search(window):
+        raise ChapterError(
+            f"入門講座の章 {name} の先頭付近に draft を含むコメントがあるが、最初の行の draft マーカー"
+            f"（{DRAFT_MARKER}）として判定できない。下書きなら最初の行を {DRAFT_MARKER} にし、"
+            "公開するならそのコメントを削除してください。")
+    return False
+
+
 def _primer_chapters(root, include_unreviewed):
-    """data/primer/ch*.html をファイル名順に読む。先頭行が draft マーカーの章は公開ビルドで除外。
-    戻り値: (全章ファイル数, [(ファイル名, 本文)])"""
+    """data/primer/ch*.html をファイル名順に読む（utf-8-sig）。draft 章は公開ビルドで除外。
+    戻り値: (全章ファイル数, [(ファイル名, 本文)])。マーカーが判定できない章があれば ChapterError。"""
     pdir = Path(root) / "data" / "primer"
     files = sorted(pdir.glob("ch*.html")) if pdir.is_dir() else []
     chapters = []
     for f in files:
-        text = f.read_text(encoding="utf-8")
-        draft = text.split(chr(10), 1)[0].strip() == DRAFT_MARKER
+        text = f.read_text(encoding="utf-8-sig")
+        draft = _is_draft_chapter(f.name, text)
         if draft and not include_unreviewed:
             continue
         chapters.append((f.name, text))
@@ -292,7 +320,11 @@ def build_site(root, include_unreviewed=False, out_dir=None):
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    total, chapters = _primer_chapters(root, include_unreviewed)
+    try:
+        total, chapters = _primer_chapters(root, include_unreviewed)
+    except ChapterError as e:
+        print(str(e), file=sys.stderr)
+        return 1
     if total == 0:
         print("入門講座の章ファイルがありません: data/primer/ch*.html を置いてください。",
               file=sys.stderr)

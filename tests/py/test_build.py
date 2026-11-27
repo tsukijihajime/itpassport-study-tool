@@ -335,6 +335,43 @@ class PrimerBuildTest(unittest.TestCase):
         self.assertTrue((self.root / "primer.html").exists())
         self.assertTrue((self.root / "assets" / "css" / "style.css").exists())
 
+    def test_draftマーカーの表記ゆれもdraftと判定し公開から除外する(self):
+        body = '<section><h2 id="ch1">第1章 第一</h2><p>本文1</p></section>' + chr(10)
+        variants = {
+            "BOM": "﻿<!-- draft -->" + chr(10) + body,
+            "先頭空行": chr(10) + "  " + chr(10) + "<!-- draft -->" + chr(10) + body,
+            "大文字": "<!-- DRAFT -->" + chr(10) + body,
+            "空白なし": "<!--draft-->" + chr(10) + body,
+            "改行なし": "<!-- draft -->" + body,
+        }
+        for label, text in variants.items():
+            with self.subTest(label):
+                for f in self.pdir.glob("*.html"):
+                    f.unlink()
+                (self.pdir / "ch1_a.html").write_bytes(text.encode("utf-8"))
+                self.assertEqual(B.build_site(self.root), 0)
+                self.assertFalse((self.root / "primer.html").exists(), label)
+                self.assertEqual(B.build_site(self.root, include_unreviewed=True), 0)
+                preview = (self.root / "_preview" / "primer.html").read_text(encoding="utf-8")
+                self.assertIn("第1章 第一", preview, label)
+                self.assertNotIn("﻿", preview, label)
+
+    def test_先頭以外にdraftコメントがあればビルド失敗(self):
+        body = '<section><h2 id="ch1">第1章 第一</h2></section>' + chr(10)
+        for label, text in {
+            "2行目": "<section>" + chr(10) + "<!-- draft -->" + chr(10) + body,
+            "先頭行の途中": '<p>x</p><!-- draft -->' + chr(10) + body,
+            "注記付き": "<!-- draft: 要確認 -->" + chr(10) + body,
+        }.items():
+            with self.subTest(label):
+                (self.pdir / "ch1_a.html").write_text(text, encoding="utf-8")
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    self.assertEqual(B.build_site(self.root), 1)
+                self.assertIn("ch1_a.html", err.getvalue())
+                self.assertIn("draft", err.getvalue())
+                self.assertFalse((self.root / "index.html").exists())
+
     def test_章に見出しidがなければ失敗(self):
         self.write("ch1_a.html", "<section><p>見出しなし</p></section>")
         err = io.StringIO()
