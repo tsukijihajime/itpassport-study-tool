@@ -108,14 +108,42 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn("用語クイズ", nav)
         self.assertLess(nav.index("用語集"), nav.index("用語クイズ"))
 
-    def test_問題が0件でも問題演習を生成し空メッセージを出す(self):
+    def test_問題が0件なら問題演習も復習も生成せずnavに出さずカードは準備中(self):
         root = make_root(self.tmp)
         self.assertEqual(B.build_site(root), 0)
-        page = (root / "practice.html").read_text(encoding="utf-8")
-        self.assertIn("まだ問題がありません。", page)
-        self.assertNotIn("practice.js", page)
-        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
-        self.assertIn("問題演習", nav)
+        self.assertFalse((root / "practice.html").exists())
+        self.assertFalse((root / "review.html").exists())
+        index = (root / "index.html").read_text(encoding="utf-8")
+        nav = index.split("<main")[0]
+        self.assertNotIn("問題演習", nav)
+        self.assertNotIn("復習", nav)
+        self.assertNotIn('href="practice.html"', index)
+        self.assertIn('<h2>演習 <span class="soon">準備中</span></h2>', index)
+
+    def test_生成済みの問題演習と復習は問題が0件になると削除される(self):
+        q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
+             "choices": ["a", "b", "c", "d"], "answer": 1, "explanation": "e",
+             "wrong_notes": ["x", "", "y", "z"], "terms": [], "difficulty": 1,
+             "review_status": "reviewed", "created": "2026-11-27"}
+        root = make_root(self.tmp)
+        path = root / "data" / "questions" / "s.json"
+        path.write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        self.assertTrue((root / "practice.html").exists())
+        self.assertTrue((root / "review.html").exists())
+        self.assertIn('<a href="practice.html">', (root / "index.html").read_text(encoding="utf-8"))
+        q["review_status"] = "draft"
+        path.write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        self.assertFalse((root / "practice.html").exists())
+        self.assertFalse((root / "review.html").exists())
+
+    def test_入門カードの説明は入門講座の内容に合う(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        index = (root / "index.html").read_text(encoding="utf-8")
+        self.assertIn("ITの計算の基礎（進数・論理演算・割合・単位）を、ゼロから学びます。", index)
+        self.assertNotIn("3分野を確認します", index)
 
     def test_問題があれば演習UIと問題と関連用語名を埋め込む(self):
         term = {"id": "t001", "name": "CPU", "name_en": "CPU", "domain": "technology",
@@ -129,7 +157,7 @@ class BuildSiteTest(unittest.TestCase):
         root = make_root(self.tmp, terms=[term, other])
         (root / "data" / "questions" / "s.json").write_text(json.dumps([q], ensure_ascii=False), encoding="utf-8")
         self.assertEqual(B.build_site(root), 0)  # draft は公開ビルドで除外
-        self.assertIn("まだ問題がありません。", (root / "practice.html").read_text(encoding="utf-8"))
+        self.assertFalse((root / "practice.html").exists())
         self.assertEqual(B.build_site(root, include_unreviewed=True), 0)
         page = (root / "_preview" / "practice.html").read_text(encoding="utf-8")
         self.assertIn('id="practice-app"', page)
@@ -140,16 +168,6 @@ class BuildSiteTest(unittest.TestCase):
         self.assertNotIn("使われない用語", page)
         nav = (root / "_preview" / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("用語集"), nav.index("問題演習"))
-
-    def test_復習ページは問題0件でも生成し空表示でナビ末尾に出る(self):
-        root = make_root(self.tmp)
-        self.assertEqual(B.build_site(root), 0)
-        page = (root / "review.html").read_text(encoding="utf-8")
-        self.assertIn("まだ問題がありません。", page)
-        self.assertNotIn("review.js", page)
-        nav = (root / "index.html").read_text(encoding="utf-8").split("<main")[0]
-        self.assertIn("復習", nav)
-        self.assertLess(nav.index("問題演習"), nav.index("復習"))
 
     def test_復習ページは問題があればqviewからreviewの順に読み込む(self):
         q = {"id": "q1", "domain": "technology", "category": "c", "q": "問題文",
@@ -165,8 +183,8 @@ class BuildSiteTest(unittest.TestCase):
         self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/review.js"))
         nav = (root / "_preview" / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("問題演習"), nav.index("復習"))
-        self.assertEqual(B.build_site(root), 0)  # 公開ビルドでは空表示に戻る
-        self.assertNotIn("review.js", (root / "review.html").read_text(encoding="utf-8"))
+        self.assertEqual(B.build_site(root), 0)  # 公開ビルドでは draft の問題しかないので生成しない
+        self.assertFalse((root / "review.html").exists())
 
     def test_プレビューは_previewに出力しルートの公開物を上書きしない(self):
         root = make_root(self.tmp)

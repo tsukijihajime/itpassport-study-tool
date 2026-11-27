@@ -92,13 +92,6 @@ def _primer_context(ctx):
     }
 
 
-_PRACTICE_EMPTY = (
-    '<section class="quiz-card" aria-label="問題演習">'
-    '<p class="quiz-score">まだ問題がありません。</p>'
-    '<p>問題は現在準備中です。公開できる状態になり次第、ここから分野別に演習できるようになります。'
-    'それまでは「用語クイズ」で用語を確認してみてください。</p>'
-    '</section>')
-
 _PRACTICE_APP = """<section id="practice-app" class="quiz" aria-label="問題演習">
   <div id="practice-setup" class="quiz-card">
     <div class="field-row">
@@ -135,9 +128,12 @@ _PRACTICE_APP = """<section id="practice-app" class="quiz" aria-label="問題演
 <noscript><p>問題演習には JavaScript が必要です。</p></noscript>"""
 
 
+def _has_questions(ctx):
+    """問題演習・復習は、含めた問題が 1 件以上あるときだけ生成する。"""
+    return len(ctx["questions"]) >= 1
+
+
 def _practice_context(ctx):
-    if not ctx["questions"]:
-        return {"app": _PRACTICE_EMPTY, "page_scripts": ""}
     return {"app": _PRACTICE_APP,
             "page_scripts": '<script src="assets/js/qview.js"></script>'
                             '<script src="assets/js/practice.js"></script>'}
@@ -148,12 +144,6 @@ def _practice_data(ctx):
     return {"questions": ctx["questions"],
             "terms": [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]}
 
-
-_REVIEW_EMPTY = (
-    '<section class="quiz-card" aria-label="復習">'
-    '<p class="quiz-score">まだ問題がありません。</p>'
-    '<p>問題は現在準備中です。公開できる状態になり次第、間違えた問題をここで復習できるようになります。</p>'
-    '</section>')
 
 _REVIEW_APP = """<section id="review-app" class="quiz" aria-label="復習">
   <h2 id="review-head" hidden></h2>
@@ -174,8 +164,6 @@ _REVIEW_APP = """<section id="review-app" class="quiz" aria-label="復習">
 
 
 def _review_context(ctx):
-    if not ctx["questions"]:
-        return {"app": _REVIEW_EMPTY, "page_scripts": ""}
     has_practice = any(p.filename == "practice.html" and p.is_available(ctx) for p in PAGES)
     link = '<a href="practice.html">問題演習に進みましょう</a>' if has_practice else ""
     return {"app": _REVIEW_APP.replace("{{practice_link}}", link),
@@ -215,7 +203,7 @@ def _mock_data(ctx):
 
 
 _CARDS = [
-    ("primer.html", "STEP 1", "入門", "試験の全体像と、ストラテジ・マネジメント・テクノロジの3分野を確認します。"),
+    ("primer.html", "STEP 1", "入門", "ITの計算の基礎（進数・論理演算・割合・単位）を、ゼロから学びます。"),
     ("glossary.html", "STEP 2", "用語", "用語集とクイズで、頻出用語を覚えます。"),
     ("practice.html", "STEP 3", "演習", "分野別の問題を解いて、理解を確かめます。"),
     ("mock.html", "STEP 4", "模擬試験", "本番を想定した形式で、実力を測ります。"),
@@ -256,12 +244,12 @@ PAGES = [
          data=lambda ctx: ctx["terms"],
          is_available=lambda ctx: len(ctx["terms"]) >= QUIZ_MIN_TERMS),
     Page("practice.html", "問題演習", "practice.html",
-         context=_practice_context, data=_practice_data),
+         context=_practice_context, data=_practice_data, is_available=_has_questions),
     Page("mock.html", "模擬試験", "mock.html",
          context=lambda ctx: {"page_scripts": '<script src="assets/js/exam.js"></script>'},
          data=_mock_data, is_available=_mock_available),
     Page("review.html", "復習", "review.html",
-         context=_review_context, data=_practice_data),
+         context=_review_context, data=_practice_data, is_available=_has_questions),
 ]
 
 

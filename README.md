@@ -34,9 +34,9 @@ python -m build.build --include-unreviewed
 | 入門（`primer.html`） | 最初の空でない行が `<!-- draft -->`（大文字小文字・空白の有無は問わない）でない章（`data/primer/ch*.html`）が 1 つ以上あるとき。先頭 5 行以内に draft を含むコメントがあるのにマーカーと判定できない章があれば、ビルドを失敗させる |
 | 用語集（`glossary.html`） | `review_status` が `reviewed` の用語（`data/terms.json`）が 1 語以上あるとき |
 | 用語クイズ（`quiz.html`） | `review_status` が `reviewed` の用語が 4 語以上あるとき |
-| 問題演習（`practice.html`） | 常に生成。レビュー済みの問題が 0 件のときは「準備中」の空状態を表示 |
+| 問題演習（`practice.html`） | レビュー済みの問題が 1 件以上あるとき（0 件の間は生成せず、ナビにも出さず、トップのカードは「準備中」） |
 | 模擬試験（`mock.html`） | 含める問題プールが `data/exam_spec.json` の分野別必要数をすべて満たすとき |
-| 復習（`review.html`） | 常に生成。レビュー済みの問題が 0 件のときは空状態を表示 |
+| 復習（`review.html`） | レビュー済みの問題が 1 件以上あるとき（0 件の間は生成しない） |
 
 公開前の作業は [docs/pre-publish-checklist.md](docs/pre-publish-checklist.md) を参照する。
 

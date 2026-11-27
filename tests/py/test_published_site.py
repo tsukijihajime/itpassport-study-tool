@@ -135,6 +135,9 @@ class PublishedSiteTest(unittest.TestCase):
         n_terms = len(reviewed_terms())
         self.assertEqual("glossary.html" in self.pages, n_terms >= 1)
         self.assertEqual("quiz.html" in self.pages, n_terms >= 4)
+        n_questions = len(load_questions(REPO, False))
+        self.assertEqual("practice.html" in self.pages, n_questions >= 1)
+        self.assertEqual("review.html" in self.pages, n_questions >= 1)
 
     def test_公開ビルドに下書き用語が含まれない(self):
         for t in all_terms():
