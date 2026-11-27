@@ -16,15 +16,26 @@ class TermsDataTest(unittest.TestCase):
     def test_スキーマ検証を通る(self):
         self.assertEqual(validate_terms(self.terms), [])
 
-    def test_30語で各分野10語(self):
-        self.assertEqual(len(self.terms), 30)
+    def test_200語で分野は70_40_90(self):
+        self.assertEqual(len(self.terms), 200)
         self.assertEqual(Counter(t["domain"] for t in self.terms),
-                         {"strategy": 10, "management": 10, "technology": 10})
+                         {"strategy": 70, "management": 40, "technology": 90})
 
     def test_idは連番で名前は重複しない(self):
-        self.assertEqual([t["id"] for t in self.terms], [f"t{i:03d}" for i in range(1, 31)])
+        self.assertEqual([t["id"] for t in self.terms], [f"t{i:03d}" for i in range(1, 201)])
         names = [t["name"] for t in self.terms]
         self.assertEqual(len(names), len(set(names)))
+
+    def test_名前_英語名_別名は用語どうしで衝突しない(self):
+        import re
+        owner = {}
+        for t in self.terms:
+            for label in [t["name"], t.get("name_en", "")] + t.get("aliases", []):
+                if not label:
+                    continue
+                key = re.sub(r"[\s・\-ー]", "", label).lower()
+                prev = owner.setdefault(key, t["id"])
+                self.assertEqual(prev, t["id"], f"{label!r} が {prev} と {t['id']} で衝突")
 
     def test_relatedは存在するidで自己参照なし(self):
         ids = {t["id"] for t in self.terms}
@@ -33,12 +44,21 @@ class TermsDataTest(unittest.TestCase):
             self.assertNotIn(t["id"], t["related"])
             self.assertLessEqual(set(t["related"]), ids)
 
-    def test_全語が暫定の重要度と文面を持つ(self):
+    def test_全語が重要度と文面を持つ(self):
         for t in self.terms:
-            self.assertEqual(t["importance"], "◎", t["id"])
+            self.assertIn(t["importance"], ("◎", "○", "△"), t["id"])
             for f in ("name", "category", "plain", "desc"):
                 self.assertTrue(t[f].strip(), (t["id"], f))
             self.assertTrue(t["plain"].endswith("。"), t["id"])
+            self.assertEqual(t["plain"].count("。"), 1, (t["id"], "plain は 1 文"))
+        # 重要度が全て同じ（暫定の一律付与）になっていない
+        self.assertGreater(len({t["importance"] for t in self.terms}), 1)
+
+    def test_descは用語名を伏せても成り立つ書き出し(self):
+        import re
+        for t in self.terms:
+            self.assertFalse(re.match(r"^.{0,30}の略で", t["desc"]), (t["id"], t["name"]))
+            self.assertGreaterEqual(t["desc"].count("。"), 2, (t["id"], "desc は 2 文以上"))
 
     def test_全語がreview_statusを持つ(self):
         for t in self.terms:
