@@ -1,0 +1,108 @@
+"""静的サイトのビルド。python -m build.build [--include-unreviewed]"""
+import argparse
+import shutil
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Optional
+
+from build.loader import load_questions, load_terms
+from build.render import embed_json, render_page
+from build.schema import validate_questions, validate_terms
+
+SITE_TITLE = "ITパスポート学習サイト"
+
+
+@dataclass
+class Page:
+    """ページ定義。filename 出力名 / label ナビ表示 / template テンプレート名。
+    context(ctx) は {{key}} 置換用 dict、data(ctx) は埋め込む JSON（None なら埋め込まない）。
+    is_available(ctx) が False のページは生成せずナビにも出さない。
+    """
+    filename: str
+    label: str
+    template: str
+    context: Callable[[dict], dict] = lambda ctx: {}
+    data: Optional[Callable[[dict], object]] = None
+    is_available: Callable[[dict], bool] = lambda ctx: True
+    title: Optional[str] = None
+
+
+# 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
+PAGES = [
+    Page("index.html", "トップ", "index.html", title=SITE_TITLE),
+]
+
+
+def _read_data(root, include_unreviewed):
+    root = Path(root)
+    terms = load_terms(root) if (root / "data" / "terms.json").exists() else []
+    qdir = root / "data" / "questions"
+    questions = load_questions(root, include_unreviewed) if qdir.is_dir() else []
+    return terms, questions
+
+
+def _validate(terms, questions):
+    errors = validate_terms(terms)
+    errors += validate_questions(questions, {t.get("id") for t in terms})
+    return errors
+
+
+def _copy_assets(root):
+    out = root / "assets"
+    css = root / "src" / "css" / "style.css"
+    if css.exists():
+        (out / "css").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(css, out / "css" / "style.css")
+    js_dir = root / "src" / "js"
+    if js_dir.is_dir():
+        (out / "js").mkdir(parents=True, exist_ok=True)
+        for f in sorted(js_dir.glob("*.js")):
+            shutil.copy2(f, out / "js" / f.name)
+
+
+def build_site(root, include_unreviewed=False):
+    root = Path(root)
+    terms, questions = _read_data(root, include_unreviewed)
+    errors = _validate(terms, questions)
+    if errors:
+        print("データ検証エラー:", file=sys.stderr)
+        for e in errors:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
+
+    ctx = {"root": root, "terms": terms, "questions": questions}
+    pages = [p for p in PAGES if p.is_available(ctx)]
+    nav = [(p.filename, p.label) for p in pages]
+    tpl_dir = root / "src" / "templates"
+    base = (tpl_dir / "base.html").read_text(encoding="utf-8")
+
+    outputs = {}
+    for p in pages:
+        template = (tpl_dir / p.template).read_text(encoding="utf-8")
+        context = dict(p.context(ctx))
+        data = p.data(ctx) if p.data else None
+        context["data_script"] = (
+            f'<script id="itp-data" type="application/json">{embed_json(data)}</script>'
+            if data is not None else "")
+        outputs[p.filename] = render_page(
+            template, base, title=p.title or f"{p.label} | {SITE_TITLE}",
+            active=p.filename, nav=nav, context=context)
+
+    for name, text in outputs.items():
+        (root / name).write_text(text, encoding="utf-8")
+    _copy_assets(root)
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m build.build")
+    ap.add_argument("--include-unreviewed", action="store_true",
+                    help="review_status が reviewed でない問題も含める")
+    args = ap.parse_args(argv)
+    root = Path(__file__).resolve().parent.parent
+    return build_site(root, args.include_unreviewed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
