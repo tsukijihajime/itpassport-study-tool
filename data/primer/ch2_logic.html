@@ -1,0 +1,133 @@
+<!-- draft -->
+<section class="chapter" aria-labelledby="ch2">
+<h2 id="ch2">第2章 論理演算（AND・OR・NOT）</h2>
+<p class="chapter-lead">「条件がそろったら」「どちらかなら」といった日常の判断を、0 と 1 で扱う方法を学びます。第1章の 2進数が分かっていれば、計算は 1 桁ずつ見るだけです。</p>
+
+<h3>1. 論理演算とは</h3>
+<p><strong>論理演算</strong>とは、「正しい（真）」と「正しくない（偽）」の 2 つの値だけを使う計算です。コンピュータでは、真を <strong>1</strong>、偽を <strong>0</strong> で表します。</p>
+<p>条件の組み合わせから結果を求める計算なので、足し算や掛け算のように数の大きさは変わりません。結果は常に 0 か 1 です。</p>
+<p>入力と結果の関係を一覧にした表を<strong>真理値表</strong>と呼びます。入力の組み合わせをすべて書き出すので、迷ったときに頼れる表です。</p>
+
+<h3>2. AND（論理積）: 両方そろったら 1</h3>
+<p>たとえば、オフィスの入口が「社員証をかざす（A）」と「暗証番号を入れる（B）」の両方が正しいときだけ開くとします。このように<strong>すべての条件が 1 のときだけ結果が 1</strong>になる演算が <strong>AND</strong> です。</p>
+<div class="table-wrap">
+<table>
+<caption>AND の真理値表（A AND B）</caption>
+<thead><tr><th scope="col">A（社員証）</th><th scope="col">B（暗証番号）</th><th scope="col">A AND B（扉が開く）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>覚え方は「どちらかが 0 なら、結果は 0」です。</p>
+
+<h3>3. OR（論理和）: どちらか一方でも 1</h3>
+<p>次に、非常口の扉が「非常ボタンが押された（A）」か「火災報知器が鳴った（B）」のどちらか一方でも起きたら開くとします。<strong>1 つでも 1 があれば結果が 1</strong>になる演算が <strong>OR</strong> です。</p>
+<div class="table-wrap">
+<table>
+<caption>OR の真理値表（A OR B）</caption>
+<thead><tr><th scope="col">A（非常ボタン）</th><th scope="col">B（火災報知器）</th><th scope="col">A OR B（扉が開く）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>覚え方は「どちらかが 1 なら、結果は 1」です。両方が 1 のときも結果は 1 になる点に注意してください。</p>
+
+<h3>4. NOT（否定）: 0 と 1 を入れ替える</h3>
+<p><strong>NOT</strong> は入力が 1 つだけで、0 を 1 に、1 を 0 に入れ替えます。たとえば「在室中（1）」のとき、「不在（NOT 在室中）」は 0 です。</p>
+<div class="table-wrap">
+<table>
+<caption>NOT の真理値表（NOT A）</caption>
+<thead><tr><th scope="col">A（在室中）</th><th scope="col">NOT A（不在）</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>5. おまけ: XOR（排他的論理和）</h3>
+<p><strong>XOR</strong> は「2 つの入力が<strong>異なるときだけ 1</strong>」になる演算です。廊下の両端に付いた 2 つのスイッチで 1 つの照明を操作する仕組みが例です。どちらのスイッチを切り替えても、照明の点灯と消灯が入れ替わります。</p>
+<div class="table-wrap">
+<table>
+<caption>XOR の真理値表（A XOR B）</caption>
+<thead><tr><th scope="col">A</th><th scope="col">B</th><th scope="col">A XOR B</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p>OR との違いは、両方が 1 のとき OR は 1、XOR は 0 になる点だけです。</p>
+
+<h3>6. 2進数どうしのビット演算</h3>
+<p>2進数の 1 桁を<strong>ビット</strong>と呼びます。2 つの 2進数に論理演算をかけるときは、<strong>同じ位置のビットどうしを 1 桁ずつ</strong>計算します。桁をまたぐ繰り上がりはありません。</p>
+
+<h4>例1: 2 桁どうし（<code>10</code> と <code>11</code>）</h4>
+<div class="table-wrap">
+<table>
+<caption>10 と 11 を 1 桁ずつ演算する</caption>
+<thead><tr><th scope="col">演算</th><th scope="col">左の桁</th><th scope="col">右の桁</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><th scope="row">AND</th><td>1 AND 1 = 1</td><td>0 AND 1 = 0</td><td><code>10</code></td></tr>
+<tr><th scope="row">OR</th><td>1 OR 1 = 1</td><td>0 OR 1 = 1</td><td><code>11</code></td></tr>
+<tr><th scope="row">XOR</th><td>1 XOR 1 = 0</td><td>0 XOR 1 = 1</td><td><code>01</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>NOT は 1 つの数に対して、各桁を入れ替えます。<code>10</code> の NOT は、1 を 0 に、0 を 1 にして <code>01</code> です。</p>
+
+<h4>例2: 4 桁どうし（<code>1100</code> と <code>1010</code>）</h4>
+<p>桁がそろうように縦に並べて、1 桁ずつ見ます。</p>
+<div class="table-wrap">
+<table>
+<caption>1100 と 1010 を 1 桁ずつ演算する</caption>
+<thead><tr><th scope="col">桁</th><th scope="col">左から 4 桁目</th><th scope="col">3 桁目</th><th scope="col">2 桁目</th><th scope="col">右端</th></tr></thead>
+<tbody>
+<tr><th scope="row">1100</th><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">1010</th><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">AND</th><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">OR</th><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">XOR</th><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p>結果は、AND が <code>1000</code>（10進数の 8）、OR が <code>1110</code>（10進数の 14）、XOR が <code>0110</code>（10進数の 6）です。</p>
+<p class="note">AND は「必要なビットだけを取り出す」、OR は「特定のビットを 1 にする」といった使い方があります。たとえば <code>1100</code> に <code>0100</code> を AND すると <code>0100</code> となり、左から 3 桁目だけが残ります。</p>
+
+<h3>7. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 2進数の <code>1011</code> と <code>0110</code> を AND した結果を、2進数で答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>0010</strong></p>
+<p>左の桁から順に、1 AND 0 = 0、0 AND 1 = 0、1 AND 1 = 1、1 AND 0 = 0 です。並べると 0010 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 2進数の <code>1010</code> と <code>0110</code> を XOR した結果を、2進数で答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>1100</strong></p>
+<p>左の桁から順に、1 XOR 0 = 1、0 XOR 1 = 1、1 XOR 1 = 0、0 XOR 0 = 0 です。XOR は「異なるときだけ 1」なので、同じ桁の 1 と 1、0 と 0 は 0 になります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> A = 1、B = 0 のとき、A AND B、A OR B、A XOR B、NOT B の値をそれぞれ答えてください。</p>
+<details><summary>答えを見る</summary>
+<p><strong>A AND B = 0、A OR B = 1、A XOR B = 1、NOT B = 1</strong></p>
+<p>AND は両方が 1 のときだけ 1 なので 0 です。OR は一方が 1 なので 1 です。XOR は 2 つが異なるので 1 です。NOT B は B の 0 を入れ替えて 1 です。</p>
+</details>
+</div>
+</section>

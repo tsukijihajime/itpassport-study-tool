@@ -1,0 +1,110 @@
+<!-- draft -->
+<section class="chapter" aria-labelledby="ch4">
+<h2 id="ch4">第4章 情報量の単位と容量の計算</h2>
+<p class="chapter-lead">データの大きさや通信の速さを表す単位を整理し、画像ファイルの大きさや転送にかかる時間を計算できるようにします。</p>
+
+<h3>1. bit と byte</h3>
+<p><strong>ビット（bit）</strong>は、情報の最小単位で、0 か 1 の 1 桁分です。第1章で見た 2進数の 1 桁が、1 ビットにあたります。</p>
+<p>ビットだけでは小さすぎるので、8 ビットをまとめて <strong>1 バイト（byte）</strong>と呼びます。</p>
+<p>1 byte = 8 bit です。1 バイトでは 2 の 8 乗、つまり 2 を 8 回掛けた 256 通りの値（0〜255）を表せます。英数字 1 文字が、およそ 1 バイトです。</p>
+
+<h3>2. KB・MB・GB・TB</h3>
+<p>バイトが大きくなると、<strong>KB（キロバイト）、MB（メガバイト）、GB（ギガバイト）、TB（テラバイト）</strong>と呼び方が変わります。</p>
+<div class="table-wrap">
+<table>
+<caption>情報量の単位（1000 倍ごとに上がる場合）</caption>
+<thead><tr><th scope="col">単位</th><th scope="col">読み方</th><th scope="col">大きさ</th></tr></thead>
+<tbody>
+<tr><td>1 KB</td><td>キロバイト</td><td>1,000 byte</td></tr>
+<tr><td>1 MB</td><td>メガバイト</td><td>1,000 KB = 1,000,000 byte</td></tr>
+<tr><td>1 GB</td><td>ギガバイト</td><td>1,000 MB = 1,000,000,000 byte</td></tr>
+<tr><td>1 TB</td><td>テラバイト</td><td>1,000 GB = 1,000,000,000,000 byte</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note"><strong>1000 倍か 1024 倍か:</strong> コンピュータは 2進数で動くので、昔から 1 KB = 1,024 byte（2 の 10 乗）とする習慣もあります。そのため、1000 基準と 1024 基準の 2 通りが存在します。この講座では、計算を分かりやすくするために <strong>1 KB = 1,000 byte（1000 基準）</strong>を使い、例題でも明記します。試験では、問題文に「1 KB = 1,024 byte とする」などの指示があるので、<strong>必ず問題文の指示に従って</strong>ください。</p>
+
+<h3>3. 接頭語（k、M、G、T と m、μ、n、p）</h3>
+<p>KB の「K（キロ）」のように、単位の前に付けて大きさの倍率を表す語を<strong>接頭語</strong>と呼びます。バイト以外にも、周波数（Hz）、長さ（m）、時間（秒）などに共通して使います。</p>
+<div class="table-wrap">
+<table>
+<caption>大きい方の接頭語</caption>
+<thead><tr><th scope="col">記号</th><th scope="col">読み方</th><th scope="col">倍率</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>k</td><td>キロ</td><td>1,000 倍（10<sup>3</sup>）</td><td>1 kHz = 1,000 Hz</td></tr>
+<tr><td>M</td><td>メガ</td><td>100 万倍（10<sup>6</sup>）</td><td>1 MHz = 1,000,000 Hz</td></tr>
+<tr><td>G</td><td>ギガ</td><td>10 億倍（10<sup>9</sup>）</td><td>1 GHz = 1,000,000,000 Hz</td></tr>
+<tr><td>T</td><td>テラ</td><td>1 兆倍（10<sup>12</sup>）</td><td>1 TB = 10<sup>12</sup> byte</td></tr>
+</tbody>
+</table>
+</div>
+<p>反対に、とても小さい量を表す接頭語もあります。これを<strong>補助単位</strong>と呼ぶことがあります。処理時間や遅延の長さで使います。</p>
+<div class="table-wrap">
+<table>
+<caption>小さい方の接頭語</caption>
+<thead><tr><th scope="col">記号</th><th scope="col">読み方</th><th scope="col">倍率</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>m</td><td>ミリ</td><td>1000 分の 1（10<sup>-3</sup>）</td><td>1 ms = 0.001 秒</td></tr>
+<tr><td>μ</td><td>マイクロ</td><td>100 万分の 1（10<sup>-6</sup>）</td><td>1 μs = 0.000001 秒</td></tr>
+<tr><td>n</td><td>ナノ</td><td>10 億分の 1（10<sup>-9</sup>）</td><td>1 ns = 0.000000001 秒</td></tr>
+<tr><td>p</td><td>ピコ</td><td>1 兆分の 1（10<sup>-12</sup>）</td><td>1 ps = 10<sup>-12</sup> 秒</td></tr>
+</tbody>
+</table>
+</div>
+<p>隣り合う接頭語は 1000 倍ずつ違います。たとえば 1 μs（マイクロ秒）は 1,000 ns（ナノ秒）、1 ms（ミリ秒）は 1,000 μs です。</p>
+
+<h3>4. ファイル容量の計算</h3>
+<h4>画像の容量: ピクセル数 × 色深度</h4>
+<p>デジタル画像は、<strong>ピクセル（画素）</strong>と呼ぶ小さな点を縦横に並べたものです。1 つのピクセルの色を表すのに使うビット数を<strong>色深度</strong>と呼びます。色深度が 8 ビットなら 2 の 8 乗で 256 色、24 ビットなら 2 の 24 乗で 16,777,216 色を表せます。</p>
+<p>画像の容量は、次の手順で求めます。</p>
+<ol>
+<li>ピクセル数を求める（横 × 縦）</li>
+<li>全体のビット数を求める（ピクセル数 × 色深度）</li>
+<li>8 で割って、バイトにする</li>
+<li>必要に応じて、KB や MB に直す</li>
+</ol>
+<p>例: 横 1,000 × 縦 800 ピクセル、色深度 24 ビットの画像（圧縮しない場合）を求めます。</p>
+<ul>
+<li>1: 1,000 × 800 = 800,000 ピクセル</li>
+<li>2: 800,000 × 24 = 19,200,000 ビット</li>
+<li>3: 19,200,000 ÷ 8 = 2,400,000 バイト</li>
+<li>4: 2,400,000 ÷ 1,000 = 2,400 KB、さらに 1,000 で割って <strong>2.4 MB</strong>（1000 基準）</li>
+</ul>
+
+<h4>転送時間 = 容量 ÷ 速度</h4>
+<p>通信の速さは、1 秒間に送れる<strong>ビット数</strong>で表します。単位は bps（bit per second）で、Mbps は 1 秒あたり 100 万ビットです。これに対して、ファイルの大きさはバイトで表します。<strong>ビットとバイトを取り違えるのが典型的なミスです。</strong></p>
+<p>上の画像（2.4 MB）を、速度 8 Mbps の回線で送る場合の転送時間を求めます。</p>
+<ol>
+<li>容量をビットにそろえる: 2.4 MB × 8 = 19.2 Mbit（メガビット）</li>
+<li>容量 ÷ 速度: 19.2 Mbit ÷ 8 Mbps = <strong>2.4 秒</strong></li>
+</ol>
+<p>バイトのまま 2.4 ÷ 8 = 0.3 秒と計算すると、8 倍も短い誤った答えになります。</p>
+<p>回線の速度が最大の 80% しか出ない（実効速度が 80%）場合は、実効速度が 8 × 0.8 = 6.4 Mbps になります。転送時間は 19.2 ÷ 6.4 = <strong>3 秒</strong>です。</p>
+
+<h3>5. 確認ミニ問題</h3>
+<p>紙とペンで解いてから、答えを開いて確かめましょう。計算は 1000 基準で行います。</p>
+
+<div class="mini-q">
+<p><strong>問1</strong> 3 MB は何 KB で、何バイトで、何ビットですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>3,000 KB、3,000,000 バイト、24,000,000 ビット</strong></p>
+<p>1 MB = 1,000 KB なので、3 × 1,000 = 3,000 KB です。1 KB = 1,000 バイトなので、3,000 × 1,000 = 3,000,000 バイトです。1 バイト = 8 ビットなので、3,000,000 × 8 = 24,000,000 ビットになります。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問2</strong> 横 640 × 縦 480 ピクセル、色深度 8 ビットの画像（圧縮しない）は、何バイトですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>307,200 バイト</strong></p>
+<p>ピクセル数は 640 × 480 = 307,200 です。ビット数は 307,200 × 8 = 2,457,600 ビットです。8 で割ると 2,457,600 ÷ 8 = 307,200 バイトになります。色深度が 8 ビット（1 バイト）なので、ピクセル数と同じ値になるのは自然な結果です。</p>
+</details>
+</div>
+
+<div class="mini-q">
+<p><strong>問3</strong> 50 MB のファイルを、20 Mbps の回線で送ります。転送時間は何秒ですか。</p>
+<details><summary>答えを見る</summary>
+<p><strong>20 秒</strong></p>
+<p>速度の単位がビットなので、容量をビットにそろえます。50 MB × 8 = 400 Mbit です。400 Mbit ÷ 20 Mbps = 20 秒になります。50 ÷ 20 = 2.5 秒としたら、ビットとバイトの取り違えです。</p>
+</details>
+</div>
+</section>
