@@ -30,7 +30,8 @@ class Page:
 
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
-    Page("index.html", "トップ", "index.html", title=SITE_TITLE),
+    Page("index.html", "トップ", "index.html", title=SITE_TITLE,
+         context=lambda ctx: {"page_scripts": '<script src="assets/js/home.js"></script>'}),
 ]
 
 
@@ -82,6 +83,7 @@ def build_site(root, include_unreviewed=False):
         template = (tpl_dir / p.template).read_text(encoding="utf-8")
         context = dict(p.context(ctx))
         data = p.data(ctx) if p.data else None
+        context.setdefault("page_scripts", "")
         context["data_script"] = (
             f'<script id="itp-data" type="application/json">{embed_json(data)}</script>'
             if data is not None else "")

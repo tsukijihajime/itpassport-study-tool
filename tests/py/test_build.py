@@ -43,6 +43,15 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn('href="assets/css/style.css"', html)
         self.assertTrue((root / "assets" / "css" / "style.css").exists())
 
+    def test_共通スクリプトとバナーを読み込みhomeはindexのみ(self):
+        root = make_root(self.tmp)
+        self.assertEqual(B.build_site(root), 0)
+        html = (root / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="storage-warning"', html)
+        for js in ("storage.js", "progress.js", "home.js"):
+            self.assertIn(f'src="assets/js/{js}"', html)
+        self.assertLess(html.index("storage.js"), html.index("home.js"))
+
     def test_jsをコピーする(self):
         root = make_root(self.tmp)
         (root / "src" / "js").mkdir()
