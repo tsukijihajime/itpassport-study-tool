@@ -86,8 +86,20 @@ def _validate(terms, questions):
     return errors
 
 
+def _prune(directory, keep_names):
+    """directory 直下のファイルのうち keep_names に無いものを削除する（サブディレクトリは触らない）。"""
+    if directory.is_dir():
+        for f in directory.iterdir():
+            if f.is_file() and f.name not in keep_names:
+                f.unlink()
+
+
 def _copy_assets(root):
     out = root / "assets"
+    css_src = root / "src" / "css"
+    js_src = root / "src" / "js"
+    _prune(out / "css", {"style.css"} if (css_src / "style.css").exists() else set())
+    _prune(out / "js", {f.name for f in js_src.glob("*.js")} if js_src.is_dir() else set())
     css = root / "src" / "css" / "style.css"
     if css.exists():
         (out / "css").mkdir(parents=True, exist_ok=True)
@@ -142,6 +154,12 @@ def build_site(root, include_unreviewed=False):
     for name, text in outputs.items():
         with open(root / name, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
+    # 出力同期: PAGES が生成しうるが今回は生成しないページ（draft 由来など）を削除する
+    for p in PAGES:
+        if p.filename not in outputs:
+            stale = root / p.filename
+            if stale.is_file():
+                stale.unlink()
     _copy_assets(root)
     return 0
 

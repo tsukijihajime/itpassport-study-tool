@@ -159,6 +159,38 @@ class PrimerBuildTest(unittest.TestCase):
         nav = (self.root / "index.html").read_text(encoding="utf-8").split("<main")[0]
         self.assertLess(nav.index("トップ"), nav.index("入門"))
 
+    def test_draft含む後の公開ビルドでprimerが消える(self):
+        self.write("ch1_a.html", chapter(1, "第一", draft=True))
+        self.assertEqual(B.build_site(self.root, include_unreviewed=True), 0)
+        self.assertTrue((self.root / "primer.html").exists())
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "primer.html").exists())
+
+    def test_srcから消えたjsとcssはassetsからも消える(self):
+        self.write("ch1_a.html", chapter(1, "第一"))
+        js = self.root / "src" / "js"
+        js.mkdir()
+        (js / "a.js").write_text("//a", encoding="utf-8")
+        (js / "b.js").write_text("//b", encoding="utf-8")
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertTrue((self.root / "assets" / "js" / "b.js").exists())
+        (js / "b.js").unlink()
+        (self.root / "assets" / "css" / "old.css").write_text("x", encoding="utf-8")
+        self.assertEqual(B.build_site(self.root), 0)
+        self.assertFalse((self.root / "assets" / "js" / "b.js").exists())
+        self.assertTrue((self.root / "assets" / "js" / "a.js").exists())
+        self.assertFalse((self.root / "assets" / "css" / "old.css").exists())
+        self.assertTrue((self.root / "assets" / "css" / "style.css").exists())
+
+    def test_検証失敗時は何も消さない(self):
+        self.write("ch1_a.html", chapter(1, "第一"))
+        self.assertEqual(B.build_site(self.root), 0)
+        (self.root / "data" / "terms.json").write_text('[{"id":"bad"}]', encoding="utf-8")
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(B.build_site(self.root), 1)
+        self.assertTrue((self.root / "primer.html").exists())
+        self.assertTrue((self.root / "assets" / "css" / "style.css").exists())
+
     def test_章に見出しidがなければ失敗(self):
         self.write("ch1_a.html", "<section><p>見出しなし</p></section>")
         err = io.StringIO()
