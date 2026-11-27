@@ -27,7 +27,11 @@ def build_into(tmp, include_unreviewed=False):
 
 
 def seed_questions():
-    return json.loads((REPO / "data" / "questions" / "seed.json").read_text(encoding="utf-8"))
+    """data/questions/*.json の全問題（種問題と追加バッチを合わせたもの）。"""
+    out = []
+    for p in sorted((REPO / "data" / "questions").glob("*.json")):
+        out.extend(json.loads(p.read_text(encoding="utf-8")))
+    return out
 
 
 def draft_questions():
@@ -296,13 +300,15 @@ class UnreviewedGuardTest(unittest.TestCase):
         root = Path(tmp)
         shutil.copytree(REPO / "data", root / "data")
         shutil.copytree(REPO / "src", root / "src")
+        make_all_draft(root)  # リポジトリ本体の review 状態に依存しないよう、まず全て draft にする
         path = root / "data" / "questions" / "seed.json"
         questions = json.loads(path.read_text(encoding="utf-8"))
         chosen = questions[0]
         chosen["review_status"] = "reviewed"
         path.write_text(json.dumps(questions, ensure_ascii=False), encoding="utf-8")
         self.assertEqual(B.build_site(root), 0)
-        others = [q for q in questions[1:] if q.get("review_status") != "reviewed"]
+        others = [q for q in seed_questions() if q["id"] != chosen["id"]]
+        self.assertGreater(len(others), 50)  # 他の問題（追加バッチを含む）が全て draft として対象になっている
         for page in ("practice.html", "review.html"):
             text = (root / page).read_text(encoding="utf-8")
             self.assertEqual(question_hits(text, chosen), ALL_FIELDS, page)
@@ -314,8 +320,8 @@ def make_all_draft(root):
     """一時コピー内の用語・問題を draft にし、入門の各章に draft マーカーを付ける。
     リポジトリ本体の review 状態に関係なく「draft は公開ビルドに漏れない」を検査するための入力。"""
     root = Path(root)
-    for rel in ("data/terms.json", "data/questions/seed.json"):
-        path = root / rel
+    targets = [root / "data" / "terms.json"] + sorted((root / "data" / "questions").glob("*.json"))
+    for path in targets:
         text = path.read_text(encoding="utf-8").replace('"review_status": "reviewed"', '"review_status": "draft"')
         path.write_text(text, encoding="utf-8", newline="\n")
     for ch in sorted((root / "data" / "primer").glob("ch*.html")):
