@@ -2,6 +2,7 @@
 import argparse
 import html
 import json
+import math
 import re
 import shutil
 import sys
@@ -184,18 +185,20 @@ def _load_exam_spec(root):
 
 
 def _is_int(v):
+    """bool でない int（json の NaN・Infinity は float なので通らない）。"""
     return isinstance(v, int) and not isinstance(v, bool)
 
 
 def _mock_available(ctx):
     """含める問題プールが spec.domains の分野別必要数を全て満たすときだけ模擬試験を出す。
-    spec 自体が不正（分野が既知でない・必要数が 1 以上の整数でない・minutes が正の数でない・
+    spec 自体が不正（分野が既知でない・必要数が 1 以上の整数でない・minutes が有限の正の数でない・
     totalQuestions が分野合計と一致しない）なら出さない。"""
     spec = ctx["exam_spec"]
     if not isinstance(spec, dict):
         return False
     minutes = spec.get("minutes")
-    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
+    if (isinstance(minutes, bool) or not isinstance(minutes, (int, float))
+            or not math.isfinite(minutes) or minutes <= 0):
         return False
     need = spec.get("domains")
     if not isinstance(need, dict) or not need:

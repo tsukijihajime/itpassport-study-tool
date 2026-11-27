@@ -531,6 +531,16 @@ class MockBuildTest(unittest.TestCase):
         self.assertIn('<script src="assets/js/qview.js"></script>', page)
         self.assertLess(page.index("assets/js/qview.js"), page.index("assets/js/exam.js"))
 
+    def test_exam_specのminutesがNaNやInfinityならmockを生成しない(self):
+        self.put({"strategy": 2, "technology": 1})
+        for raw in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(raw):
+                text = json.dumps(self.SPEC, ensure_ascii=False).replace('"minutes": 5', '"minutes": ' + raw)
+                self.assertIn(raw, text)
+                (self.root / "data" / "exam_spec.json").write_text(text, encoding="utf-8")
+                self.assertEqual(B.build_site(self.root), 0)
+                self.assertFalse((self.root / "mock.html").exists())
+
     def test_生成済みmockはプール不足になると削除される(self):
         self.put({"strategy": 2, "technology": 1})
         B.build_site(self.root)
@@ -578,6 +588,16 @@ class MockAvailableTest(unittest.TestCase):
     def test_minutesが0以下や数値以外ならFalse(self):
         for bad in (0, -10, True, "120", None):
             self.assertFalse(B._mock_available(self.ctx(self.spec(minutes=bad))), repr(bad))
+
+    def test_minutes_totalQuestions_必要数がNaNやInfinityならFalse(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            self.assertFalse(B._mock_available(self.ctx(self.spec(minutes=bad))), f"minutes={bad}")
+            self.assertFalse(B._mock_available(self.ctx(self.spec(totalQuestions=bad))), f"totalQuestions={bad}")
+            spec = self.spec(domains={"strategy": bad, "management": 1, "technology": 1})
+            self.assertFalse(B._mock_available(self.ctx(spec)), f"domains={bad}")
+
+    def test_小数のminutesは有限なら許す(self):
+        self.assertTrue(B._mock_available(self.ctx(self.spec(minutes=2.5))))
 
     def test_totalQuestionsが分野合計と一致しなければFalse(self):
         for bad in (4, 2, True, "3", None):
