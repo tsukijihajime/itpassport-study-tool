@@ -196,3 +196,65 @@ test('E3: 確認パネルを開いたまま回答すると未回答数が更新�
   tab.click('mock-submit');
   assert.ok(tab.$('mock-confirm-text').textContent.includes('全問に解答済み'));
 });
+
+/* ---- E6 ---- */
+const EXPIRED_TEXT = '試験時間が終了したため、提出済みとして採点しました。';
+const resultFirst = (tab) => tab.$('mock-result').children[0].textContent;
+const resultText = (tab) => tab.$('mock-result').textContent;
+
+test('E6: 期限切れで自動提出されたら結果の先頭に注記を出す', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  tab.choose(0);
+  env.clock.t = T0 + 60000;
+  tab.tick();
+  assert.deepStrictEqual(tab.visibleScreen(), ['mock-result']);
+  assert.strictEqual(resultFirst(tab), EXPIRED_TEXT);
+});
+
+test('E6: 開いた時点で期限切れなら提出扱いにして注記を出す', () => {
+  const env = setup();
+  putSaved(env, { examId: 'e1', questionIds: ['q1', 'q2', 'q3'], answers: [0, null, null], deadlineMs: T0 - 1 });
+  const tab = open(env);
+  assert.deepStrictEqual(tab.visibleScreen(), ['mock-result']);
+  assert.strictEqual(resultFirst(tab), EXPIRED_TEXT);
+  assert.strictEqual(progressOf(env).answered.q1.correct, true);
+});
+
+test('E6: 再開画面のまま期限が過ぎてから再開を押しても注記を出す', () => {
+  const env = setup();
+  putSaved(env, { examId: 'e1', questionIds: ['q1', 'q2', 'q3'], answers: [0, null, null], deadlineMs: T0 + 1000 });
+  const tab = open(env);
+  env.clock.t = T0 + 2000;
+  tab.click('mock-resume-yes');
+  assert.strictEqual(resultFirst(tab), EXPIRED_TEXT);
+});
+
+test('E6: 通常の提出では注記を出さない', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  tab.click('mock-submit');
+  tab.click('mock-confirm-yes');
+  assert.deepStrictEqual(tab.visibleScreen(), ['mock-result']);
+  assert.ok(!resultText(tab).includes(EXPIRED_TEXT));
+});
+
+test('E6: bfcache からの復帰（pageshow persisted）で期限切れを検知して提出する', () => {
+  const env = setup();
+  const tab = open(env);
+  tab.click('mock-begin');
+  env.clock.t = T0 + 120000;
+  tab.fireWindow('pageshow', { persisted: true });
+  assert.deepStrictEqual(tab.visibleScreen(), ['mock-result']);
+  assert.strictEqual(resultFirst(tab), EXPIRED_TEXT);
+});
+
+test('E6: bfcache 復帰時に他タブでの提出も検知する', () => {
+  const { env, a, b } = twoTabs();
+  submitAll(a);
+  b.fireWindow('pageshow', { persisted: true });
+  assertGone(b);
+  assert.strictEqual(env.backend.getItem(KEY), null);
+});

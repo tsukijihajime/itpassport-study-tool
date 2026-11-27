@@ -227,7 +227,7 @@
     if (submitted) return;
     var rem = remainingMs(deadlineMs, Date.now());
     $('mock-time').textContent = fmt(rem);
-    if (rem === 0) submit();
+    if (rem === 0) submit(true);
   }
   function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
   function startTimer() {
@@ -236,6 +236,14 @@
     if (!submitted) timer = setInterval(tick, 1000);
   }
   document.addEventListener('visibilitychange', function () { checkElsewhere(); if (timer) tick(); });
+  /* bfcache から戻ったとき（タイマーが止まっていた間に期限切れ・他タブでの提出がありうる）。 */
+  if (typeof root.addEventListener === 'function') {
+    root.addEventListener('pageshow', function (e) {
+      if (!e || !e.persisted) return;
+      checkElsewhere();
+      if (timer) tick();
+    });
+  }
 
   /* ---- 開始・再開 ---- */
   /* restoreExam の結果をこのタブの試験として引き継ぐ（旧形式に付けた新しい ID も保存する）。 */
@@ -361,7 +369,8 @@
   }
 
   /* ---- 提出・結果 ---- */
-  function submit() {
+  /* expired: 期限切れによる提出（結果に注記を出す）。 */
+  function submit(expired) {
     if (submitted || ended) return;
     if (!stillActive()) return;  // 他タブで提出済みなら recordAnswer を呼ばない
     submitted = true;
@@ -370,7 +379,7 @@
       if (answers[i] !== null) ITP.recordAnswer(store, q.id, answers[i] === q.answer);
     });
     clearSaved();
-    renderResult();
+    renderResult(expired === true);
   }
 
   function pct(c, t) { return t ? Math.round(c * 100 / t) : 0; }
@@ -392,11 +401,12 @@
     return box;
   }
 
-  function renderResult() {
+  function renderResult(expired) {
     var by = scoreByDomain(questions, answers);
     var tot = totalScore(by);
     var box = $('mock-result');
     box.textContent = '';
+    if (expired) box.appendChild(el('p', 'mock-notice', '試験時間が終了したため、提出済みとして採点しました。'));
     box.appendChild(el('h2', null, '結果'));
     var notice = provisionalNotice(spec);
     if (notice) box.appendChild(el('p', 'mock-notice', notice));
@@ -443,7 +453,7 @@
   $('mock-prev').addEventListener('click', function () { goto(idx - 1); });
   $('mock-next').addEventListener('click', function () { goto(idx + 1); });
   $('mock-submit').addEventListener('click', openConfirm);
-  $('mock-confirm-yes').addEventListener('click', submit);
+  $('mock-confirm-yes').addEventListener('click', function () { submit(false); });
   $('mock-confirm-no').addEventListener('click', function () {
     $('mock-confirm').hidden = true;
     $('mock-submit').focus();
@@ -451,7 +461,7 @@
   $('mock-resume-yes').addEventListener('click', function () {
     var r = restore();
     if (r.action === 'resume') { adopt(r); begin(); }
-    else if (r.action === 'expired') { adopt(r); submit(); }
+    else if (r.action === 'expired') { adopt(r); submit(true); }
     else { clearSaved(); show('mock-start'); }
   });
   $('mock-gone-new').addEventListener('click', function () {
@@ -476,7 +486,7 @@
     show('mock-start');
   } else if (saved.action === 'expired') {
     adopt(saved);
-    submit();
+    submit(true);
   } else {
     show('mock-resume');
   }
