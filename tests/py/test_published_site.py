@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 from build import build as B
+from build.loader import load_questions
+from build.render import embed_json
 
 REPO = Path(__file__).resolve().parents[2]
 IPA_PAST = "https://www3.jitec.ipa.go.jp/JitesCbt/html/openinfo/questions.html"
@@ -26,8 +28,62 @@ def seed_questions():
     return json.loads((REPO / "data" / "questions" / "seed.json").read_text(encoding="utf-8"))
 
 
+def draft_questions():
+    """下書き扱いの問題（review_status が reviewed でないもの）。"""
+    return [q for q in seed_questions() if q.get("review_status") != "reviewed"]
+
+
 def html_files(root):
     return sorted(root.glob("*.html"))
+
+
+_DATA_RE = re.compile(r'<script id="itp-data" type="application/json">(.*?)</script>', re.S)
+
+
+def embedded_questions(text):
+    """ページに埋め込まれた JSON から問題 dict のリストを取り出す（HTML エスケープに依存しない）。"""
+    m = _DATA_RE.search(text)
+    if not m:
+        return []
+    data = json.loads(m.group(1))
+    return data.get("questions", []) if isinstance(data, dict) else []
+
+
+def question_hits(text, q):
+    """text に問題 q の id・問題文・選択肢・解説のどれが現れるかを {項目名} で返す。
+    埋め込みデータ（パース結果）と生テキスト（embed_json と同じ変換）の両方で調べる。"""
+    hits = set()
+    for e in embedded_questions(text):
+        if e.get("id") == q["id"]:
+            hits.add("id")
+        if e.get("q") == q["q"]:
+            hits.add("stem")
+        if e.get("choices") == q["choices"]:
+            hits.add("choices")
+        if e.get("explanation") == q["explanation"]:
+            hits.add("explanation")
+    raw = lambda v: embed_json(v)[1:-1]
+    if raw(q["q"]) in text or q["q"] in text:
+        hits.add("stem")
+    if raw(q["explanation"]) in text or q["explanation"] in text:
+        hits.add("explanation")
+    if embed_json(q["choices"]) in text:
+        hits.add("choices")
+    return hits
+
+
+ALL_FIELDS = {"id", "stem", "choices", "explanation"}
+
+
+def expected_primer_absent():
+    _total, chapters = B._primer_chapters(REPO, False)
+    return not chapters
+
+
+def expected_mock_absent():
+    questions = load_questions(REPO, False)
+    ctx = {"questions": questions, "exam_spec": B._load_exam_spec(REPO)}
+    return not B._mock_available(ctx)
 
 
 class PublishedSiteTest(unittest.TestCase):
@@ -52,15 +108,24 @@ class PublishedSiteTest(unittest.TestCase):
         self.assertIn(f'href="{IPA_PAST}"', index)
         self.assertIn("仕上げは IPA 公式の過去問で", index)
 
-    def test_公開ビルドに下書き問題と未公開ページがない(self):
-        self.assertNotIn("primer.html", self.pages)
-        self.assertNotIn("mock.html", self.pages)
-        for q in seed_questions():
+    def test_未公開ページはデータが条件を満たさないときだけ存在しない(self):
+        self.assertEqual("primer.html" not in self.pages, expected_primer_absent())
+        self.assertEqual("mock.html" not in self.pages, expected_mock_absent())
+
+    def test_公開ビルドに下書き問題が含まれない(self):
+        for q in draft_questions():
             for name, text in self.pages.items():
-                self.assertIsNone(re.search(rf'(?<![0-9A-Za-z_]){q["id"]}(?![0-9A-Za-z_])', text),
-                                  f"{name} に {q['id']} が含まれる")
-                self.assertNotIn(q["q"], text, f"{name} に {q['id']} の問題文が含まれる")
-                self.assertNotIn(json.dumps(q["q"], ensure_ascii=False)[1:-1], text)
+                self.assertEqual(question_hits(text, q), set(), f"{name} に {q['id']} が含まれる")
+
+    def test_トップのカードは生成有無に合わせてリンクか準備中になる(self):
+        index = self.pages["index.html"]
+        for filename in ("primer.html", "mock.html"):
+            if filename in self.pages:
+                self.assertIn(f'<a href="{filename}">', index)
+            else:
+                self.assertNotIn(f'href="{filename}"', index)
+        soon = len(re.findall(r'class="card card-soon"', index))
+        self.assertEqual(soon, int("primer.html" not in self.pages) + int("mock.html" not in self.pages))
 
     def test_外部リソースを参照しない(self):
         for name, text in self.pages.items():
@@ -99,14 +164,65 @@ class PublishedSiteTest(unittest.TestCase):
                 self.assertIn(m.group(1), term_ids, f"{name}: {m.group(0)}")
 
 
+def small_spec_root(tmp):
+    """seed 全問を含めると模擬試験の条件を満たす最小の exam_spec で、未レビュー込みビルドする。"""
+    root = Path(tmp)
+    shutil.copytree(REPO / "data", root / "data")
+    shutil.copytree(REPO / "src", root / "src")
+    counts = {}
+    for q in seed_questions():
+        counts[q["domain"]] = counts.get(q["domain"], 0) + 1
+    spec = {"verified": False, "totalQuestions": sum(counts.values()), "minutes": 10,
+            "domains": counts, "poolTargetMultiplier": 1}
+    (root / "data" / "exam_spec.json").write_text(json.dumps(spec), encoding="utf-8")
+    assert B.build_site(root, include_unreviewed=True) == 0
+    return root
+
+
 class UnreviewedGuardTest(unittest.TestCase):
-    def test_未レビュー込みビルドでは下書き問題idが現れる(self):
+    """公開ビルド側の検査（question_hits）が、未レビュー込みビルドでは実際に陽性になることを示す。"""
+
+    def _tmp(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
-        root = build_into(tmp, include_unreviewed=True)
-        text = (root / "practice.html").read_text(encoding="utf-8")
+        return tmp
+
+    def test_未レビュー込みビルドでは同じ検査が全項目で陽性になる(self):
+        root = build_into(self._tmp(), include_unreviewed=True)
+        self.assertTrue(seed_questions())
+        for page in ("practice.html", "review.html"):
+            text = (root / page).read_text(encoding="utf-8")
+            for q in seed_questions():
+                self.assertEqual(question_hits(text, q), ALL_FIELDS, f"{page} {q['id']}")
+
+    def test_模擬試験でも同じ検査が陽性になる(self):
+        root = small_spec_root(self._tmp())
+        self.assertTrue((root / "mock.html").exists())
+        text = (root / "mock.html").read_text(encoding="utf-8")
         for q in seed_questions():
-            self.assertIn(f'"id":"{q["id"]}"', text.replace(" ", ""))
+            self.assertEqual(question_hits(text, q), ALL_FIELDS, f"mock {q['id']}")
+        index = (root / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="mock.html">', index)
+        self.assertIn('<a href="primer.html">', index)
+        self.assertNotIn("card-soon", index)
+
+    def test_reviewedにした問題だけが公開ビルドに出る(self):
+        tmp = self._tmp()
+        root = Path(tmp)
+        shutil.copytree(REPO / "data", root / "data")
+        shutil.copytree(REPO / "src", root / "src")
+        path = root / "data" / "questions" / "seed.json"
+        questions = json.loads(path.read_text(encoding="utf-8"))
+        chosen = questions[0]
+        chosen["review_status"] = "reviewed"
+        path.write_text(json.dumps(questions, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(B.build_site(root), 0)
+        others = [q for q in questions[1:] if q.get("review_status") != "reviewed"]
+        for page in ("practice.html", "review.html"):
+            text = (root / page).read_text(encoding="utf-8")
+            self.assertEqual(question_hits(text, chosen), ALL_FIELDS, page)
+            for q in others:
+                self.assertEqual(question_hits(text, q), set(), f"{page} {q['id']}")
 
 
 if __name__ == "__main__":

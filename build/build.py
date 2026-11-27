@@ -186,10 +186,34 @@ def _mock_data(ctx):
     return data
 
 
+_CARDS = [
+    ("primer.html", "STEP 1", "入門", "試験の全体像と、ストラテジ・マネジメント・テクノロジの3分野を確認します。"),
+    ("glossary.html", "STEP 2", "用語", "用語集とクイズで、頻出用語を覚えます。"),
+    ("practice.html", "STEP 3", "演習", "分野別の問題を解いて、理解を確かめます。"),
+    ("mock.html", "STEP 4", "模擬試験", "本番を想定した形式で、実力を測ります。"),
+]
+
+
+def _index_context(ctx):
+    """ステップカード。生成されるページはリンク付き、生成されないページは「準備中」表示にする。"""
+    live = {p.filename for p in PAGES if p.is_available(ctx)}
+    cards = []
+    for filename, step, name, desc in _CARDS:
+        if filename in live:
+            head = f'<h2><a href="{filename}">{name}</a></h2>'
+            cls = "card"
+        else:
+            head = f'<h2>{name} <span class="soon">準備中</span></h2>'
+            cls = "card card-soon"
+        cards.append(f'  <li class="{cls}"><span class="step">{step}</span>{head}<p>{desc}</p></li>')
+    return {"cards": chr(10).join(cards),
+            "page_scripts": '<script src="assets/js/home.js"></script>'}
+
+
 # 新ページは PAGES.append(Page(...)) の数行で追加する。順序がナビ順。
 PAGES = [
     Page("index.html", "トップ", "index.html", title=SITE_TITLE,
-         context=lambda ctx: {"page_scripts": '<script src="assets/js/home.js"></script>'}),
+         context=_index_context),
     Page("primer.html", "入門", "primer.html", context=_primer_context,
          is_available=lambda ctx: bool(ctx["primer_chapters"])),
     Page("glossary.html", "用語集", "glossary.html",
