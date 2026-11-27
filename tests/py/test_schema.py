@@ -92,6 +92,52 @@ class TestQuestions(unittest.TestCase):
             errs = schema.validate_questions([good_q(figure=f, figure_alt="図")], self.ids)
             self.assertTrue(any("figure" in e for e in errs), f)
 
+    def test_figure_bypass_examples_rejected(self):
+        bad = [
+            '<svg></svg><iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;">',
+            '<svg><a href="java&#115;cript:alert(1)"><text>x</text></a></svg>',
+            '<svg><a href="java	script:alert(1)"><text>x</text></a></svg>',
+            '<svg><a><animate attributeName="href" to="javascript&colon;alert(1)"/></a></svg>',
+            '<svg><object data="data:text/html,x"></object></svg>',
+            '<svg><style>@import url(https://example.com/a.css)</style></svg>',
+            '<svg><image href="https://example.com/a.png"/></svg>',
+            '<svg><SCRIPT>x</SCRIPT></svg>',
+            '<svg><rect ONCLICK="x()"/></svg>',
+            '<svg>< script>x</script></svg>',
+            '<svg></svg><div>',
+            '<svg></svg>余分な文字',
+            '<!DOCTYPE svg><svg></svg>',
+            '<svg><!DOCTYPE x [<!ENTITY a "b">]></svg>',
+            '<svg><?xml-stylesheet href="a"?></svg>',
+            '<svg><rect fill="url(https://example.com/x)"/></svg>',
+            '<svg><rect fill="data:x"/></svg>',
+            '<svg xmlns="http://example.com/other"></svg>',
+            '<svg><rect style="fill:red"/></svg>',
+            '<svg><use href="#a"/></svg>',
+            '<svg><rect',
+        ]
+        for f in bad:
+            errs = schema.validate_questions([good_q("qB", figure=f, figure_alt="図")], self.ids)
+            self.assertTrue(any("qB" in e and "figure" in e for e in errs), f)
+
+    def test_figure_allowed_examples(self):
+        ok = [
+            "<svg viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'><g fill='none' stroke='currentColor'><path d='M0 0H5'/><rect x='1' y='1' width='3' height='3'/></g><text x='1' y='2'>A</text></svg>",
+            '<svg><defs><marker id="m" orient="auto"><path d="M0 0L1 1"/></marker></defs><line x1="0" y1="0" x2="5" y2="5" marker-end="url(#m)"/></svg>',
+        ]
+        for f in ok:
+            errs = schema.validate_questions([good_q(figure=f, figure_alt="図")], self.ids)
+            self.assertEqual([], errs, f)
+
+    def test_seed_figure_passes(self):
+        import json
+        from pathlib import Path
+        qs = json.loads((Path(__file__).resolve().parents[2] / "data" / "questions" / "seed.json").read_text(encoding="utf-8"))
+        figs = [q for q in qs if q.get("figure")]
+        self.assertTrue(figs)
+        for q in figs:
+            self.assertEqual([], schema.validate_questions([dict(q, terms=[])], self.ids))
+
     def test_figure_requires_alt(self):
         for alt in (None, "", "  ", 3):
             kw = {"figure": "<svg></svg>"}

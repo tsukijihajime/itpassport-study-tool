@@ -5,7 +5,7 @@
       wrong_notes(4, 正解位置は ""), terms, difficulty(1-3),
       review_status("draft"|"reviewed"), created("YYYY-MM-DD")
   任意: calc_id (tools.calc_checks.CHECKS のキー), calc_args (calc_id の引数 dict),
-        figure (SVG 文字列。"<svg" で始まり script / on*= / javascript: / foreignObject 禁止),
+        figure (SVG 文字列。許可リスト方式: 厳格 XML、許可要素/属性のみ、実体参照・href・style・外部参照禁止),
         figure_alt (figure があるとき必須。図の代替テキスト、空でない文字列)
 """
 import re
@@ -14,12 +14,64 @@ DOMAINS = {"strategy": "ストラテジ系", "management": "マネジメント�
 IMPORTANCE = ("◎", "○", "△")
 REVIEW_STATUS = ("draft", "reviewed")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_FIGURE_FORBIDDEN = (
-    (re.compile(r"<\s*script", re.I), "<script"),
-    (re.compile(r"[\s\"'/]on\w+\s*=", re.I), "on*= イベントハンドラ属性"),
-    (re.compile(r"javascript\s*:", re.I), "javascript:"),
-    (re.compile(r"<\s*foreignObject", re.I), "<foreignObject"),
-)
+_SVG_NS = "http://www.w3.org/2000/svg"
+_FIG_ELEMENTS = frozenset((
+    "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
+    "text", "tspan", "title", "desc", "defs", "marker"))
+_FIG_ATTRS = frozenset((
+    "viewBox", "width", "height", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry",
+    "d", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
+    "stroke-dasharray", "transform", "text-anchor", "font-size", "font-family", "font-weight",
+    "dominant-baseline", "id", "class", "marker-end", "marker-start", "orient", "refX", "refY",
+    "markerWidth", "markerHeight", "markerUnits", "xmlns", "role", "aria-label", "aria-hidden",
+    "focusable"))
+_URL_REF = re.compile(r"url\(([^)]*)\)", re.I)
+
+
+def _figure_errors(fig):
+    """figure（SVG 文字列）を許可リスト方式で検査し、不正な点の説明リストを返す。"""
+    import xml.etree.ElementTree as ET
+
+    low = fig.lower()
+    if not fig.lstrip().startswith("<svg"):
+        return ["<svg で始まる文字列でなければならない"]
+    for token, label in (("<!", "DOCTYPE・ENTITY・コメント・CDATA（<! で始まる記述）"),
+                         ("<?", "処理命令（<? で始まる記述）"),
+                         ("&", "実体参照（&）")):
+        if token in low:
+            return [f"{label}は使用できない"]
+    try:
+        root = ET.fromstring(fig)
+    except ET.ParseError as e:
+        return [f"XML として解析できない（{e}）"]
+    errors = []
+    for el in root.iter():
+        tag = el.tag
+        if not isinstance(tag, str):
+            errors.append("コメント等の要素は使用できない")
+            continue
+        ns, _, local = tag.rpartition("}")
+        if ns and ns != "{" + _SVG_NS:
+            errors.append(f"許可されていない名前空間の要素 {tag} がある")
+            continue
+        if local not in _FIG_ELEMENTS:
+            errors.append(f"許可されていない要素 <{local}> がある")
+        for name, value in el.attrib.items():
+            if name not in _FIG_ATTRS:
+                errors.append(f"許可されていない属性 {name} がある（<{local}>）")
+                continue
+            v = "".join(ch for ch in value if not ch.isspace() and ord(ch) > 31).lower()
+            if "javascript:" in v or "data:" in v:
+                errors.append(f"属性 {name} の値に javascript: / data: が含まれる")
+            for ref in _URL_REF.findall(value):
+                if not re.fullmatch(r"#[\w.-]+", ref.strip().strip("'\"")):
+                    errors.append(f"属性 {name} に外部参照の url() がある")
+            if "url(" in value.lower() and not _URL_REF.search(value):
+                errors.append(f"属性 {name} の url() が不正")
+    if root.tail and root.tail.strip():
+        errors.append("</svg> の後ろに余分な内容がある")
+    return errors
+
 
 TERM_FIELDS = ("id", "name", "name_en", "domain", "category", "importance", "desc", "plain", "related")
 QUESTION_FIELDS = ("id", "domain", "category", "q", "choices", "answer", "explanation",
@@ -94,12 +146,11 @@ def validate_questions(questions, term_ids):
             errors.append(f"問題 {i}: created は YYYY-MM-DD 形式でなければならない")
         if "figure" in q:
             fig = q["figure"]
-            if not (isinstance(fig, str) and fig.lstrip().startswith("<svg")):
-                errors.append(f"問題 {i}: figure は <svg で始まる文字列でなければならない")
+            if not isinstance(fig, str):
+                errors.append(f"問題 {i}: figure は文字列でなければならない")
             else:
-                for pat, label in _FIGURE_FORBIDDEN:
-                    if pat.search(fig):
-                        errors.append(f"問題 {i}: figure に使用できない記述 {label} が含まれる")
+                for msg in _figure_errors(fig):
+                    errors.append(f"問題 {i}: figure が不正: {msg}")
             alt = q.get("figure_alt")
             if not (isinstance(alt, str) and alt.strip()):
                 errors.append(f"問題 {i}: figure があるとき figure_alt（空でない文字列）が必要")
