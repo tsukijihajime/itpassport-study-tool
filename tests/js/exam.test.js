@@ -141,3 +141,96 @@ test('結果画面が resultGuide(spec) を使い、開始画面が domainsNote 
   assert.ok(/domainsNote/.test(src), '開始画面に domainsNote の表示がない');
 });
 
+
+/* ---- E2: 再開・提出の状態管理（純関数） ---- */
+const exam = require('../../src/js/exam.js');
+const ALLQ = [
+  { id: 'q1', domain: 'strategy', answer: 0, choices: ['a', 'b', 'c', 'd'] },
+  { id: 'q2', domain: 'technology', answer: 1, choices: ['a', 'b', 'c', 'd'] },
+  { id: 'q3', domain: 'management', answer: 2, choices: ['a', 'b', 'c'] },
+];
+const NOW = 1000000;
+const saved = (o) => Object.assign({ examId: 'e1', questionIds: ['q1', 'q2', 'q3'], answers: [0, null, 2], deadlineMs: NOW + 60000 }, o);
+
+test('restoreExam: 保存なし・壊れた値・型違いは none', () => {
+  for (const bad of [null, undefined, {}, [], 'x', 42, true]) {
+    assert.strictEqual(exam.restoreExam(bad, ALLQ, NOW).action, 'none', JSON.stringify(bad));
+  }
+});
+
+test('restoreExam: deadlineMs が有限数でなければ none', () => {
+  for (const d of [NaN, 'x', String(NOW + 60000), Infinity, -Infinity, null, undefined]) {
+    assert.strictEqual(exam.restoreExam(saved({ deadlineMs: d }), ALLQ, NOW).action, 'none', String(d));
+  }
+});
+
+test('restoreExam: questionIds が非配列・空なら none、answers が非配列なら none', () => {
+  assert.strictEqual(exam.restoreExam(saved({ questionIds: 'q1' }), ALLQ, NOW).action, 'none');
+  assert.strictEqual(exam.restoreExam(saved({ questionIds: {} }), ALLQ, NOW).action, 'none');
+  assert.strictEqual(exam.restoreExam(saved({ questionIds: [] }), ALLQ, NOW).action, 'none');
+  assert.strictEqual(exam.restoreExam(saved({ answers: 'x' }), ALLQ, NOW).action, 'none');
+});
+
+test('restoreExam: 未知の問題 ID を含めば discard', () => {
+  assert.strictEqual(exam.restoreExam(saved({ questionIds: ['q1', 'zz', 'q3'] }), ALLQ, NOW).action, 'discard');
+  assert.strictEqual(exam.restoreExam(saved({ questionIds: ['q1', 5] }), ALLQ, NOW).action, 'discard');
+  assert.strictEqual(exam.restoreExam(saved(), null, NOW).action, 'discard');
+});
+
+test('restoreExam: 期限前は resume（問題・回答・期限・ID を返す）', () => {
+  const r = exam.restoreExam(saved(), ALLQ, NOW);
+  assert.strictEqual(r.action, 'resume');
+  assert.deepStrictEqual(r.questions.map((q) => q.id), ['q1', 'q2', 'q3']);
+  assert.deepStrictEqual(r.answers, [0, null, 2]);
+  assert.strictEqual(r.deadlineMs, NOW + 60000);
+  assert.strictEqual(r.examId, 'e1');
+  assert.strictEqual(exam.restoreExam(saved({ deadlineMs: NOW + 1 }), ALLQ, NOW).action, 'resume');
+});
+
+test('restoreExam: 期限ちょうど（remainingMs=0）・期限後は expired（保存済み回答を返す）', () => {
+  const r = exam.restoreExam(saved({ deadlineMs: NOW }), ALLQ, NOW);
+  assert.strictEqual(r.action, 'expired');
+  assert.deepStrictEqual(r.answers, [0, null, 2]);
+  assert.strictEqual(r.questions.length, 3);
+  assert.strictEqual(exam.restoreExam(saved({ deadlineMs: NOW - 5000 }), ALLQ, NOW).action, 'expired');
+});
+
+test('restoreExam: answers が短ければ null で補い、長ければ切り詰め、範囲外・型違いは null', () => {
+  assert.deepStrictEqual(exam.restoreExam(saved({ answers: [1] }), ALLQ, NOW).answers, [1, null, null]);
+  assert.deepStrictEqual(exam.restoreExam(saved({ answers: [0, 1, 2, 3, 0] }), ALLQ, NOW).answers, [0, 1, 2]);
+  assert.deepStrictEqual(exam.restoreExam(saved({ answers: [4, -1, 3] }), ALLQ, NOW).answers, [null, null, null]);
+  assert.deepStrictEqual(exam.restoreExam(saved({ answers: ['0', 1.5, true] }), ALLQ, NOW).answers, [null, null, null]);
+});
+
+test('restoreExam: 旧形式（examId なし）は破棄せず新しい ID を付ける', () => {
+  const old = saved();
+  delete old.examId;
+  const r = exam.restoreExam(old, ALLQ, NOW, () => 0.5);
+  assert.strictEqual(r.action, 'resume');
+  assert.strictEqual(typeof r.examId, 'string');
+  assert.ok(r.examId.length > 0);
+  assert.notStrictEqual(exam.restoreExam(saved({ examId: '' }), ALLQ, NOW).examId, '');
+  assert.notStrictEqual(exam.restoreExam(saved({ examId: 7 }), ALLQ, NOW).examId, 7);
+});
+
+test('restoreExam: 入力を変更しない', () => {
+  const s = saved({ answers: [9] });
+  const snap = JSON.stringify(s);
+  exam.restoreExam(s, ALLQ, NOW);
+  assert.strictEqual(JSON.stringify(s), snap);
+});
+
+test('canAnswer: 期限前かつ未提出のときだけ true', () => {
+  assert.strictEqual(exam.canAnswer(NOW + 1, NOW, false), true);
+  assert.strictEqual(exam.canAnswer(NOW, NOW, false), false);
+  assert.strictEqual(exam.canAnswer(NOW - 1, NOW, false), false);
+  assert.strictEqual(exam.canAnswer(NOW + 60000, NOW, true), false);
+  assert.strictEqual(exam.canAnswer(NaN, NOW, false), false);
+});
+
+test('scoreByDomain: answers が null・undefined・短い配列でも例外を投げず未回答扱い', () => {
+  const none = { strategy: { correct: 0, total: 2 }, technology: { correct: 0, total: 1 } };
+  assert.deepStrictEqual(scoreByDomain(QS, null), none);
+  assert.deepStrictEqual(scoreByDomain(QS, undefined), none);
+  assert.deepStrictEqual(scoreByDomain(QS, [0]), { strategy: { correct: 1, total: 2 }, technology: { correct: 0, total: 1 } });
+});

@@ -36,15 +36,56 @@
     return Math.max(0, deadlineMs - nowMs);
   }
 
-  /* answers[i] は選択肢番号または null。null は不正解として数える。 */
+  /* answers[i] は選択肢番号または null。null・欠け（answers 自体が null や短い配列）は不正解として数える。 */
   function scoreByDomain(questions, answers) {
     var out = {};
+    var ans = Array.isArray(answers) ? answers : [];
     (questions || []).forEach(function (q, i) {
       var s = out[q.domain] || (out[q.domain] = { correct: 0, total: 0 });
       s.total++;
-      if (answers[i] !== null && answers[i] !== undefined && answers[i] === q.answer) s.correct++;
+      if (ans[i] !== null && ans[i] !== undefined && ans[i] === q.answer) s.correct++;
     });
     return out;
+  }
+
+  function isPlainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  /* 試験ごとの ID（時刻と乱数の組合せ）。 */
+  function newExamId(nowMs, rng) {
+    var r = Math.floor((rng || Math.random)() * 2176782336);  // 36^6
+    return Number(nowMs || 0).toString(36) + '-' + ('00000' + r.toString(36)).slice(-6);
+  }
+
+  /* 保存済みの試験（exam:current）を問題に解決し、次の動作を決める。入力は変更しない。
+     action: 'none'（保存なし・壊れている）/ 'discard'（未知の問題 ID）/ 'expired'（期限切れ。保存済み回答で提出扱い）/ 'resume'。
+     answers は questionIds の長さに揃え、範囲外・整数でない値は null。examId が無い旧形式には新しい ID を付ける。 */
+  function restoreExam(saved, allQuestions, nowMs, rng) {
+    var empty = function (action) { return { action: action, questions: [], answers: [], deadlineMs: 0, examId: null }; };
+    if (!isPlainObject(saved) || !Array.isArray(saved.questionIds) || !saved.questionIds.length ||
+        !Array.isArray(saved.answers) || typeof saved.deadlineMs !== 'number' || !isFinite(saved.deadlineMs)) {
+      return empty('none');
+    }
+    var byId = {};
+    (allQuestions || []).forEach(function (q) { byId[q.id] = q; });
+    var qs = [];
+    for (var i = 0; i < saved.questionIds.length; i++) {
+      var id = saved.questionIds[i];
+      var q = typeof id === 'string' && Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null;
+      if (!q) return empty('discard');
+      qs.push(q);
+    }
+    var ans = qs.map(function (q, i) {
+      var a = saved.answers[i];
+      return (typeof a === 'number' && a % 1 === 0 && a >= 0 && a < q.choices.length) ? a : null;
+    });
+    var examId = typeof saved.examId === 'string' && saved.examId ? saved.examId : newExamId(nowMs, rng);
+    return { action: remainingMs(saved.deadlineMs, nowMs) === 0 ? 'expired' : 'resume',
+             questions: qs, answers: ans, deadlineMs: saved.deadlineMs, examId: examId };
+  }
+
+  /* 回答を受け付けてよいか（提出済み・期限（remainingMs が 0）後は false）。 */
+  function canAnswer(deadlineMs, nowMs, submitted) {
+    return !submitted && typeof deadlineMs === 'number' && remainingMs(deadlineMs, nowMs) > 0;
   }
 
   function totalScore(byDomain) {
@@ -80,7 +121,8 @@
 
   var api = { pickQuestions: pickQuestions, remainingMs: remainingMs,
               scoreByDomain: scoreByDomain, totalScore: totalScore,
-              provisionalNotice: provisionalNotice, resultGuide: resultGuide };
+              provisionalNotice: provisionalNotice, resultGuide: resultGuide,
+              newExamId: newExamId, restoreExam: restoreExam, canAnswer: canAnswer };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -176,24 +218,9 @@
     begin(questions, answers, deadlineMs);
   }
 
-  /* 保存データを問題に解決する。不正・未知 id があれば null。 */
+  /* 保存済みの試験を読む（判定は純関数 restoreExam）。 */
   function restore() {
-    var saved = store.get(KEY, null);
-    if (!saved || !Array.isArray(saved.questionIds) || !Array.isArray(saved.answers) ||
-        typeof saved.deadlineMs !== 'number' || !saved.questionIds.length) return null;
-    var byId = {};
-    allQuestions.forEach(function (q) { byId[q.id] = q; });
-    var qs = [];
-    for (var i = 0; i < saved.questionIds.length; i++) {
-      var q = byId[saved.questionIds[i]];
-      if (!q) return null;
-      qs.push(q);
-    }
-    var ans = qs.map(function (q, i) {
-      var a = saved.answers[i];
-      return (typeof a === 'number' && a >= 0 && a < q.choices.length) ? a : null;
-    });
-    return { questions: qs, answers: ans, deadlineMs: saved.deadlineMs };
+    return restoreExam(store.get(KEY, null), allQuestions, Date.now());
   }
 
   /* ---- 解答画面 ---- */
@@ -255,7 +282,7 @@
   }
 
   function choose(i) {
-    if (submitted) return;
+    if (!canAnswer(deadlineMs, Date.now(), submitted)) { tick(); return; }
     answers[idx] = i;
     save();
     var btns = $('mock-choices').querySelectorAll('button');
@@ -361,8 +388,9 @@
   });
   $('mock-resume-yes').addEventListener('click', function () {
     var r = restore();
-    if (!r) { clearSaved(); show('mock-start'); return; }
-    begin(r.questions, r.answers, r.deadlineMs);
+    if (r.action === 'resume') begin(r.questions, r.answers, r.deadlineMs);
+    else if (r.action === 'expired') { questions = r.questions; answers = r.answers; deadlineMs = r.deadlineMs; submit(); }
+    else { clearSaved(); show('mock-start'); }
   });
   $('mock-resume-no').addEventListener('click', function () {
     clearSaved();
@@ -371,10 +399,10 @@
   });
 
   var saved = restore();
-  if (!saved) {
+  if (saved.action === 'none' || saved.action === 'discard') {
     if (store.get(KEY, null) !== null) clearSaved();
     show('mock-start');
-  } else if (remainingMs(saved.deadlineMs, Date.now()) === 0) {
+  } else if (saved.action === 'expired') {
     questions = saved.questions; answers = saved.answers; deadlineMs = saved.deadlineMs;
     submit();
   } else {
