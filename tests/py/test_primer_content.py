@@ -82,5 +82,27 @@ class DigitPositionTest(unittest.TestCase):
                               '<th scope="col">左から 3 桁目</th>', html)
 
 
+class Ch5WordingTest(unittest.TestCase):
+    """第 5 章の不正確・曖昧な言い回しを直したことの回帰ガード。"""
+
+    def setUp(self):
+        self.html = (PRIMER / "ch5_calc_patterns.html").read_text(encoding="utf-8")
+
+    def test_draftマーカーを維持している(self):
+        self.assertTrue(self.html.startswith("<!-- draft -->" + chr(10)))
+
+    def test_待ち行列の安定条件を正確に書く(self):
+        self.assertNotIn("いずれ消え", self.html)
+        self.assertIn("行列が安定して、長くなり続けることはありません", self.html)
+
+    def test_問3の構成が一意に分かる(self):
+        self.assertNotIn("B を 2 台並列にしたものを、直列につなぎます", self.html)
+        self.assertIn("装置 B を 2 台並列につないだ部分", self.html)
+        self.assertIn("装置 A と直列につなぎます", self.html)
+
+    def test_漢字表記を使う(self):
+        self.assertNotIn("ふえ", self.html)
+
+
 if __name__ == "__main__":
     unittest.main()

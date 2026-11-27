@@ -28,6 +28,14 @@ class TestSeedQuestions(unittest.TestCase):
         c = Counter(q["domain"] for q in self.qs)
         self.assertEqual({"strategy": 10, "management": 6, "technology": 14}, dict(c))
 
+    def test_中分類と平易な言い換え(self):
+        by_id = {q["id"]: q for q in self.qs}
+        self.assertEqual(by_id["q019"]["category"], "システム構成要素")
+        q014 = by_id["q014"]["q"] + by_id["q014"]["explanation"]
+        self.assertRegex(q014, r"SLA（[^）]*取り決め[^）]*）")
+        q027 = by_id["q027"]["explanation"]
+        self.assertRegex(q027, r"復号（[^）]*元[^）]*戻す[^）]*）")
+
     def test_all_draft(self):
         self.assertEqual({"draft"}, {q["review_status"] for q in self.qs})
 
