@@ -9,8 +9,12 @@
   任意: calc_id (tools.calc_checks.CHECKS のキー), calc_args (calc_id の引数 dict),
         figure (SVG 文字列。許可リスト方式: 厳格 XML、許可要素/属性のみ、実体参照・href・style・外部参照禁止),
         figure_alt (figure があるとき必須。図の代替テキスト、空でない文字列)
+過去問（data/past/*.json）は問題の項目に加えて exam, exam_label, no, source が必須
+  （id は p<回>-<3 桁の問番号>）。任意: source_note（改変の注記）, needs_reference（出題資料の参照が前提, bool）
+出題資料（data/past/<回>-reference.json）: exam, title, sections[{heading, html}]（html は許可タグ・属性・実体参照のみ）
 """
 import re
+from html.parser import HTMLParser
 
 DOMAINS = {"strategy": "ストラテジ系", "management": "マネジメント系", "technology": "テクノロジ系"}
 IMPORTANCE = ("◎", "○", "△")
@@ -117,12 +121,144 @@ def validate_terms(terms):
     return errors
 
 
-def validate_questions(questions, term_ids):
+_PAST_ID = re.compile(r"^p([0-9A-Za-z_]+)-(\d{3})$")
+
+
+def _nonblank(v):
+    return isinstance(v, str) and bool(v.strip())
+
+
+def _past_errors(q):
+    """過去問の追加フィールドの検査（必須項目の存在は呼び出し側で確認済み）。"""
+    i, errors = q["id"], []
+    for f in ("exam", "exam_label", "source"):
+        if not _nonblank(q[f]):
+            errors.append(f"問題 {i}: {f} は空でない文字列でなければならない")
+    no = q["no"]
+    no_ok = isinstance(no, int) and not isinstance(no, bool) and no >= 1
+    if not no_ok:
+        errors.append(f"問題 {i}: no は 1 以上の整数でなければならない ({no!r})")
+    m = _PAST_ID.match(i) if isinstance(i, str) else None
+    if not m:
+        errors.append(f"問題 {i}: 過去問の id は p<回>-<3 桁の問番号> の形式でなければならない")
+    else:
+        if m.group(1) != q["exam"]:
+            errors.append(f"問題 {i}: id の回 {m.group(1)!r} が exam {q['exam']!r} と一致しない")
+        if no_ok and int(m.group(2)) != no:
+            errors.append(f"問題 {i}: id の問番号が no ({no}) と一致しない")
+    if "source_note" in q and not isinstance(q["source_note"], str):
+        errors.append(f"問題 {i}: source_note は文字列でなければならない")
+    if "needs_reference" in q and not isinstance(q["needs_reference"], bool):
+        errors.append(f"問題 {i}: needs_reference は true / false でなければならない")
+    return errors
+
+
+PAST_FIELDS = ("exam", "exam_label", "no", "source")
+_PAST_TAGS = frozenset(("p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "code", "br",
+                        "strong", "em", "sup", "sub"))
+_PAST_VOID = frozenset(("br",))
+_PAST_ATTRS = {"th": ("colspan", "rowspan"), "td": ("colspan", "rowspan")}
+_BARE_AMP = re.compile(r"&(?!(?:lt|gt|amp);)")
+
+
+class _RefHTMLChecker(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.errors, self.stack = [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in _PAST_TAGS:
+            self.errors.append(f"許可されていないタグ <{tag}> がある")
+            return
+        for name, value in attrs:
+            if name not in _PAST_ATTRS.get(tag, ()):
+                self.errors.append(f"許可されていない属性 {name} がある（<{tag}>）")
+            elif not (value or "").isdigit():
+                self.errors.append(f"属性 {name} は数字でなければならない（<{tag}>）")
+        if tag not in _PAST_VOID:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag in _PAST_TAGS and tag not in _PAST_VOID:
+            self.stack.pop()
+
+    def handle_endtag(self, tag):
+        if tag in _PAST_VOID:
+            return
+        if tag not in _PAST_TAGS:
+            self.errors.append(f"許可されていないタグ </{tag}> がある")
+        elif not self.stack or self.stack[-1] != tag:
+            self.errors.append(f"終了タグ </{tag}> の対応が取れない")
+        else:
+            self.stack.pop()
+
+    def handle_data(self, data):
+        if "<" in data:
+            self.errors.append("本文に生の < がある（&lt; を使う）")
+
+    def handle_comment(self, data):
+        self.errors.append("HTML コメントは使用できない")
+
+    def handle_decl(self, decl):
+        self.errors.append("宣言（<!...>）は使用できない")
+
+    def handle_pi(self, data):
+        self.errors.append("処理命令は使用できない")
+
+    def unknown_decl(self, data):
+        self.errors.append("宣言（<![...）は使用できない")
+
+
+def _reference_html_errors(h):
+    errors = []
+    if _BARE_AMP.search(h):
+        errors.append("実体参照は &lt; &gt; &amp; だけが使える（それ以外の & は不可）")
+    c = _RefHTMLChecker()
+    c.feed(h)
+    c.close()
+    errors += c.errors
+    if c.stack:
+        errors.append(f"閉じられていないタグ <{c.stack[-1]}> がある")
+    out = []
+    for e in errors:
+        if e not in out:
+            out.append(e)
+    return out
+
+
+def validate_reference(ref):
+    """出題資料 {exam, title, sections:[{heading, html}]} を検査し、問題点の説明リストを返す。"""
+    if not isinstance(ref, dict):
+        return ["出題資料: オブジェクトでなければならない"]
+    errors = []
+    ident = ref["exam"] if _nonblank(ref.get("exam")) else "(exam なし)"
+    if not _nonblank(ref.get("exam")):
+        errors.append(f"出題資料 {ident}: exam は空でない文字列でなければならない")
+    if not _nonblank(ref.get("title")):
+        errors.append(f"出題資料 {ident}: title は空でない文字列でなければならない")
+    secs = ref.get("sections")
+    if not (isinstance(secs, list) and secs):
+        errors.append(f"出題資料 {ident}: sections は 1 件以上のリストでなければならない")
+        return errors
+    for n, s in enumerate(secs, 1):
+        if not (isinstance(s, dict) and _nonblank(s.get("heading")) and _nonblank(s.get("html"))):
+            errors.append(f"出題資料 {ident}: sections[{n}] は空でない heading と html が必要")
+            continue
+        for msg in _reference_html_errors(s["html"]):
+            errors.append(f"出題資料 {ident}: sections[{n}] の html が不正: {msg}")
+    return errors
+
+
+def validate_questions(questions, term_ids, past=()):
+    """past: questions に含まれる過去問（追加フィールドも検査する。id 重複は自作と過去問を通じて検査）。"""
     from tools.calc_checks import CHECKS
 
     errors, seen = [], set()
+    past_ids = {id(q) for q in past}
     for q in questions:
-        miss = _missing(q, QUESTION_FIELDS, "問題")
+        is_past = id(q) in past_ids
+        miss = _missing(q, QUESTION_FIELDS + (PAST_FIELDS if is_past else ()), "問題")
         errors += miss
         if miss:
             continue
@@ -130,6 +266,8 @@ def validate_questions(questions, term_ids):
         if i in seen:
             errors.append(f"問題 {i}: id が重複している")
         seen.add(i)
+        if is_past:
+            errors += _past_errors(q)
         if q["domain"] not in DOMAINS:
             errors.append(f"問題 {i}: domain が不正 ({q['domain']!r})")
         choices_ok = isinstance(q["choices"], list) and len(q["choices"]) == 4
