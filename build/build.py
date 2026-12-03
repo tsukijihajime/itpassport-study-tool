@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-from build.loader import load_questions, load_terms
+from build.loader import load_past, load_past_references, load_questions, load_terms
 from build.render import embed_json, render_page
-from build.schema import DOMAINS, validate_questions, validate_terms
+from build.schema import DOMAINS, validate_questions, validate_reference, validate_terms
 
 SITE_TITLE = "ITパスポート学習サイト"
 
@@ -21,7 +21,7 @@ SITE_TITLE = "ITパスポート学習サイト"
 class Page:
     """ページ定義。filename 出力名 / label ナビ表示 / template テンプレート名。
     context(ctx) は {{key}} 置換用 dict、data(ctx) は埋め込む JSON（None なら埋め込まない）。
-    is_available(ctx) が False のページは生成せずナビにも出さない。
+    is_available(ctx) が False のページは生成せずナビにも出さない。in_nav=False のページは生成してもナビに出さない。
     """
     filename: str
     label: str
@@ -30,6 +30,7 @@ class Page:
     data: Optional[Callable[[dict], object]] = None
     is_available: Callable[[dict], bool] = lambda ctx: True
     title: Optional[str] = None
+    in_nav: bool = True  # False なら、生成してもナビには出さない
 
 
 DRAFT_MARKER = "<!-- draft -->"
@@ -98,9 +99,16 @@ def _primer_context(ctx):
     }
 
 
+_PRACTICE_ORIGIN = """    <div class="field-row">
+      <label class="field">出題元
+        <select id="practice-origin"><option value="">すべて</option></select>
+      </label>
+    </div>
+"""
+
 _PRACTICE_APP = """<section id="practice-app" class="quiz" aria-label="問題演習">
   <div id="practice-setup" class="quiz-card">
-    <div class="field-row">
+{{origin_field}}    <div class="field-row">
       <label class="field">分野
         <select id="practice-domain">
           <option value="">全分野</option>
@@ -134,21 +142,38 @@ _PRACTICE_APP = """<section id="practice-app" class="quiz" aria-label="問題演
 <noscript><p>問題演習には JavaScript が必要です。</p></noscript>"""
 
 
+def _past(ctx):
+    return ctx.get("past") or []
+
+
+def _all_questions(ctx):
+    """問題演習・復習に出す問題（自作問題 + 過去問）。"""
+    return list(ctx["questions"]) + list(_past(ctx))
+
+
 def _has_questions(ctx):
     """問題演習・復習は、含めた問題が 1 件以上あるときだけ生成する。"""
-    return len(ctx["questions"]) >= 1
+    return len(_all_questions(ctx)) >= 1
+
+
+def _practice_app(has_past):
+    return _PRACTICE_APP.replace("{{origin_field}}", _PRACTICE_ORIGIN if has_past else "")
 
 
 def _practice_context(ctx):
-    return {"app": _PRACTICE_APP,
+    return {"app": _practice_app(bool(_past(ctx))),
             "page_scripts": '<script src="assets/js/qview.js"></script>'
                             '<script src="assets/js/practice.js"></script>'}
 
 
+def _term_refs(ctx, questions):
+    used = {t for q in questions for t in q["terms"]}
+    return [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]
+
+
 def _practice_data(ctx):
-    used = {t for q in ctx["questions"] for t in q["terms"]}
-    return {"questions": ctx["questions"],
-            "terms": [{"id": t["id"], "name": t["name"]} for t in ctx["terms"] if t["id"] in used]}
+    qs = _all_questions(ctx)
+    return {"questions": qs, "terms": _term_refs(ctx, qs)}
 
 
 _REVIEW_APP = """<section id="review-app" class="quiz" aria-label="復習">
@@ -216,12 +241,40 @@ def _mock_available(ctx):
     counts = {}
     for q in ctx["questions"]:
         counts[q["domain"]] = counts.get(q["domain"], 0) + 1
-    return all(counts.get(d, 0) >= n for d, n in need.items())
+    return all(counts.get(d, 0) >= n for d, n in need.items()) or bool(_complete_past(ctx))
+
+
+def _complete_past(ctx):
+    """試験仕様の totalQuestions 問そろっている回の過去問（回の降順・no 昇順）。"""
+    spec = ctx.get("exam_spec")
+    total = spec.get("totalQuestions") if isinstance(spec, dict) else None
+    if not _is_int(total):
+        return []
+    by = {}
+    for q in _past(ctx):
+        by.setdefault(q["exam"], []).append(q)
+    return [q for qs in by.values() if len(qs) == total for q in qs]
+
+
+_MOCK_START_NOTE = "<p>分野の割合に合わせて問題がランダムに選ばれます。残り時間は画面を閉じても進みます。</p>"
+
+
+def _mock_context(ctx):
+    note = _MOCK_START_NOTE
+    if _complete_past(ctx):
+        note = (Path(ctx["root"]) / "src" / "templates" / "mock_modes.html").read_text(encoding="utf-8").rstrip(chr(10))
+    return {"start_note": note,
+            "page_scripts": '<script src="assets/js/qview.js"></script>'
+                            '<script src="assets/js/exam.js"></script>'}
 
 
 def _mock_data(ctx):
-    data = _practice_data(ctx)
+    """questions は自作問題のみ（ランダム出題のプール）。過去問は、そろっている回があるときだけ past に分けて持つ。"""
+    past = _complete_past(ctx)
+    data = {"questions": ctx["questions"], "terms": _term_refs(ctx, list(ctx["questions"]) + past)}
     data["spec"] = ctx["exam_spec"]
+    if past:
+        data["past"] = past
     return data
 
 
@@ -245,8 +298,45 @@ def _index_context(ctx):
             head = f'<h2>{name} <span class="soon">準備中</span></h2>'
             cls = "card card-soon"
         cards.append(f'  <li class="{cls}"><span class="step">{step}</span>{head}<p>{desc}</p></li>')
-    return {"cards": chr(10).join(cards),
+    labels = []
+    for q in _past(ctx):
+        if q["exam_label"] not in labels:
+            labels.append(q["exam_label"])
+    if labels:
+        shown = "、".join(f"「{html.escape(x)}」" for x in labels)
+        lead = (f"公式サイトで過去問題が公開されています。当サイトには、そのうち{shown}を、出典を明記して掲載しています"
+                "（問題演習と模擬試験で解けます）。ほかの年度は、公式サイトの過去問題ページでご自身で解いてみましょう。")
+    else:
+        lead = "公式サイトで過去問題が公開されています。ご自身で解いてみましょう。本サイトでは、過去問題そのものは掲載していません。"
+    return {"cards": chr(10).join(cards), "past_lead": lead,
             "page_scripts": '<script src="assets/js/home.js"></script>'}
+
+
+def _reference_for(ctx):
+    """含めた過去問のある回のうち、出題資料があるもの（回の降順で最初の 1 件）。無ければ None。"""
+    refs = {r["exam"]: r for r in ctx.get("past_refs", [])}
+    for q in _past(ctx):
+        if q["exam"] in refs:
+            return refs[q["exam"]], q
+    return None
+
+
+def _reference_context(ctx):
+    ref, q = _reference_for(ctx)
+    base = re.sub(r"\s*問\s*\d+\s*$", "", q["source"]).strip() or q["exam_label"]
+    sections = []
+    for s in ref["sections"]:
+        sections.append(f'<section class="reference-section">\n<h2>{html.escape(s["heading"])}</h2>\n'
+                        f'<div class="table-wrap">{s["html"]}</div>\n</section>')
+    return {"ref_title": html.escape(ref["title"]),
+            "ref_source": html.escape(f"{base} 末尾の資料（描き直し・転記）"),
+            "sections": chr(10).join(sections),
+            "page_scripts": ""}
+
+
+_FOOTER_PAST = ("\n    <p class=\"disclaimer\">過去問題は、独立行政法人情報処理推進機構（IPA）が公表しているものを、出典を明記して掲載しています。"
+                "著作権は IPA にあります。表や図は描き直しており、その旨を各問題に記載しています。"
+                "解説は当サイトが独自に作成したものです。</p>")
 
 
 QUIZ_MIN_TERMS = 4  # 用語クイズは 4 択なので、含めた用語が 4 語以上のときだけ生成する
@@ -269,30 +359,32 @@ PAGES = [
     Page("practice.html", "問題演習", "practice.html",
          context=_practice_context, data=_practice_data, is_available=_has_questions),
     Page("mock.html", "模擬試験", "mock.html",
-         context=lambda ctx: {"page_scripts": '<script src="assets/js/qview.js"></script>'
-                                              '<script src="assets/js/exam.js"></script>'},
-         data=_mock_data, is_available=_mock_available),
+         context=_mock_context, data=_mock_data, is_available=_mock_available),
     Page("review.html", "復習", "review.html",
          context=_review_context, data=_practice_data, is_available=_has_questions),
+    Page("reference.html", "出題資料", "reference.html", context=_reference_context,
+         is_available=lambda ctx: _reference_for(ctx) is not None, in_nav=False),
 ]
 
 
 def _read_data(root, include_unreviewed):
-    """戻り値: (全用語（draft 含む。検証用）, 含める用語, 含める問題)"""
+    """戻り値: (全用語（draft 含む。検証用）, 含める用語, 含める問題, 含める過去問, 出題資料)"""
     root = Path(root)
     has_terms = (root / "data" / "terms.json").exists()
     all_terms = load_terms(root, include_unreviewed=True) if has_terms else []
     terms = load_terms(root, include_unreviewed) if has_terms else []
     qdir = root / "data" / "questions"
     questions = load_questions(root, include_unreviewed) if qdir.is_dir() else []
-    return all_terms, terms, questions
+    return all_terms, terms, questions, load_past(root, include_unreviewed), load_past_references(root)
 
 
-def _validate(all_terms, questions):
+def _validate(all_terms, questions, past=(), refs=()):
     """用語は draft を含めた全件で検証し、問題の terms も全用語の id 集合で検証する
     （公開ビルドに含まれない用語を指していても失敗させない。リンクは含めた用語だけから作る）。"""
     errors = validate_terms(all_terms)
-    errors += validate_questions(questions, {t.get("id") for t in all_terms})
+    errors += validate_questions(list(questions) + list(past), {t.get("id") for t in all_terms}, past=past)
+    for r in refs:
+        errors += validate_reference(r)
     return errors
 
 
@@ -331,8 +423,12 @@ def build_site(root, include_unreviewed=False, out_dir=None):
     if out_dir is None:
         out_dir = root / PREVIEW_DIR if include_unreviewed else root
     out_dir = Path(out_dir)
-    all_terms, terms, questions = _read_data(root, include_unreviewed)
-    errors = _validate(all_terms, questions)
+    try:
+        all_terms, terms, questions, past, past_refs = _read_data(root, include_unreviewed)
+    except ValueError as e:  # data/past の JSON が壊れている
+        print(f"データ読込エラー: {e}", file=sys.stderr)
+        return 1
+    errors = _validate(all_terms, questions, past, past_refs)
     if errors:
         print("データ検証エラー:", file=sys.stderr)
         for e in errors:
@@ -354,9 +450,10 @@ def build_site(root, include_unreviewed=False, out_dir=None):
             return 1
 
     ctx = {"root": root, "terms": terms, "questions": questions,
-           "primer_chapters": chapters, "exam_spec": _load_exam_spec(root)}
+           "primer_chapters": chapters, "exam_spec": _load_exam_spec(root),
+           "past": past, "past_refs": past_refs}
     pages = [p for p in PAGES if p.is_available(ctx)]
-    nav = [(p.filename, p.label) for p in pages]
+    nav = [(p.filename, p.label) for p in pages if p.in_nav]
     tpl_dir = root / "src" / "templates"
     base = (tpl_dir / "base.html").read_text(encoding="utf-8")
 
@@ -366,6 +463,7 @@ def build_site(root, include_unreviewed=False, out_dir=None):
         context = dict(p.context(ctx))
         data = p.data(ctx) if p.data else None
         context.setdefault("page_scripts", "")
+        context["footer_past"] = _FOOTER_PAST if _past(ctx) else ""
         context["data_script"] = (
             f'<script id="itp-data" type="application/json">{embed_json(data)}</script>'
             if data is not None else "")

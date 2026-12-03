@@ -9,6 +9,8 @@ from pathlib import Path
 from build import build as B
 from build.loader import load_questions
 from build.render import embed_json
+from tests.py.test_past import EXAM as PAST_EXAM, FOOTER_PAST, REF as REF_SAMPLE, pq, write_json
+from tests.py.test_past import make_root as make_past_root
 
 REPO = Path(__file__).resolve().parents[2]
 IPA_PAST = "https://www3.jitec.ipa.go.jp/JitesCbt/html/openinfo/questions.html"
@@ -373,6 +375,88 @@ class AllDraftLeakTest(unittest.TestCase):
             text = p.read_text(encoding="utf-8")
             for q in seed_questions():
                 self.assertNotIn(q["q"], text, f"{p.name} {q['id']}")
+
+
+class PastExamPublishedTest(unittest.TestCase):
+    """過去問（data/past）を公開ビルドに含めるときと、含めないとき（draft のみ）の出力。"""
+
+    def _tmp(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _root(self, past, ref=REF_SAMPLE, all_draft=False):
+        root = make_past_root(self._tmp(), past, ref)
+        if all_draft:
+            make_all_draft(root)
+        self.assertEqual(B.build_site(root), 0)
+        return root
+
+    def _pages(self, root):
+        return {p.name: p.read_text(encoding="utf-8") for p in html_files(root)}
+
+    def test_全てdraftなら過去問の中身が一切漏れない(self):
+        past = [pq(1, status="draft"), pq(2, status="draft", source_note="図を描き直しています", needs_reference=True)]
+        root = self._root(past, all_draft=True)
+        pages = self._pages(root)
+        self.assertEqual({"index.html"}, set(pages))
+        text = pages["index.html"]
+        for w in (FOOTER_PAST, "reference.html", "公開問題", "見本問題 1", "擬似言語の記述形式", "描き直しています"):
+            self.assertNotIn(w, text)
+        self.assertIn("過去問題そのものは掲載していません", text)
+        for p in (root / "assets").rglob("*"):
+            if p.is_file():
+                body = p.read_text(encoding="utf-8")
+                self.assertNotIn("見本問題 1", body, p.name)
+        self.assertFalse((root / "reference.html").exists())
+
+    def test_含まれるとき_出典_リンク_フッターが公開ページに出る(self):
+        past = [pq(1), pq(2, source_note="図を描き直しています", needs_reference=True)]
+        root = self._root(past)
+        pages = self._pages(root)
+        self.assertIn("reference.html", pages)
+        for name in ("practice.html", "review.html"):
+            by = {q["id"]: q for q in embedded_questions(pages[name])}
+            self.assertEqual(past[1]["source"], by[past[1]["id"]]["source"])
+            self.assertEqual("図を描き直しています", by[past[1]["id"]]["source_note"])
+            self.assertTrue(by[past[1]["id"]]["needs_reference"])
+        for name, text in pages.items():
+            self.assertIn(FOOTER_PAST, text, name)
+            self.assertIn("非公式", text, name)
+        index = pages["index.html"]
+        self.assertIn("令和8年度 公開問題", index)
+        self.assertIn(f'href="{IPA_PAST}"', index)
+        self.assertIn('href="https://www.ipa.go.jp/shiken/mondai-kaiotu/index.html"', index)
+
+    def test_含まれるとき_外部参照はIPAの2ドメインだけで相対リンクは実在する(self):
+        root = self._root([pq(1), pq(2, needs_reference=True)])
+        pages = self._pages(root)
+        origins = set()
+        for name, text in pages.items():
+            text = re.sub(r"http://www\.w3\.org/(?:2000/svg|1999/xlink)", "", text)
+            for m in re.finditer(r"https?://[^/\"'\s<>]+", text):
+                origins.add(m.group(0))
+            for m in re.finditer(r'\b(?:href|src)="([^"]*)"', text):
+                url = m.group(1)
+                if re.match(r"^(?:[a-z]+:|//)", url) or url.startswith("#") or not url:
+                    continue
+                self.assertTrue((root / re.split(r"[#?]", url, maxsplit=1)[0]).is_file(), f"{name}: {url}")
+        self.assertLessEqual(origins, ALLOWED_ORIGINS)
+
+    def test_出題資料ページは共通レイアウトでナビに出ない(self):
+        root = self._root([pq(1)])
+        text = (root / "reference.html").read_text(encoding="utf-8")
+        self.assertIn('class="site-header"', text)
+        self.assertIn('class="site-footer"', text)
+        self.assertEqual(1, text.count("<h1>"))
+        for name, t in self._pages(root).items():
+            nav = re.search(r"<nav\b.*?</nav>", t, re.S).group(0)
+            self.assertNotIn("reference.html", nav, name)
+
+    def test_過去問を含めても自作問題のみの既存ページ構成は保たれる(self):
+        base = self._root(None)
+        with_past = self._root([pq(1)])
+        self.assertLessEqual(set(self._pages(base)), set(self._pages(with_past)))
 
 
 def _generated(root):
