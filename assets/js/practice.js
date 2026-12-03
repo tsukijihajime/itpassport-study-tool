@@ -11,12 +11,36 @@
     return a;
   }
 
-  /* 分野・中分類で絞り込み、rng でシャッフルする。unansweredFirst なら未回答を先に並べる。
+  /* 出題元の判定。origin: ''（すべて）/ 'original'（自作問題 = exam なし）/ 'past:<exam>'（その回の過去問）。 */
+  function matchOrigin(q, origin) {
+    if (!origin) return true;
+    if (origin === 'original') return !q.exam;
+    if (origin.indexOf('past:') === 0) return q.exam === origin.slice(5);
+    return false;
+  }
+
+  /* 出題元の選択肢。過去問が 1 問も無ければ []（選択肢を出さない）。回は新しい順（入力の並び順で最初に現れた順）。 */
+  function originOptions(questions) {
+    var seen = {}, past = [];
+    (questions || []).forEach(function (q) {
+      if (q.exam && !seen[q.exam]) {
+        seen[q.exam] = true;
+        past.push({ value: 'past:' + q.exam, label: '過去問：' + (q.exam_label || q.exam), exam: q.exam });
+      }
+    });
+    if (!past.length) return [];
+    past.sort(function (a, b) { return a.exam < b.exam ? 1 : a.exam > b.exam ? -1 : 0; });
+    return [{ value: '', label: 'すべて' }, { value: 'original', label: '自作問題' }]
+      .concat(past.map(function (o) { return { value: o.value, label: o.label }; }));
+  }
+
+  /* 出題元・分野・中分類で絞り込み、rng でシャッフルする。unansweredFirst なら未回答を先に並べる。
      入力は変更しない。該当なしは []。 */
   function selectPractice(questions, opts, rng) {
     opts = opts || {};
     var picked = (questions || []).filter(function (q) {
-      return (!opts.domain || q.domain === opts.domain) &&
+      return matchOrigin(q, opts.origin) &&
+             (!opts.domain || q.domain === opts.domain) &&
              (!opts.category || q.category === opts.category);
     });
     var out = shuffle(picked, rng);
@@ -29,7 +53,7 @@
     return out;
   }
 
-  var api = { selectPractice: selectPractice };
+  var api = { selectPractice: selectPractice, originOptions: originOptions };
   var ITP = root.ITP = root.ITP || {};
   for (var k in api) ITP[k] = api[k];
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -48,6 +72,7 @@
 
   function $(id) { return document.getElementById(id); }
   var setupEl = $('practice-setup'), domainEl = $('practice-domain'), catEl = $('practice-category');
+  var originEl = $('practice-origin');
   var unansEl = $('practice-unanswered'), startEl = $('practice-start'), matchEl = $('practice-match');
   var statusEl = $('practice-status'), progressEl = $('practice-progress');
   var timeEl = $('practice-time'), accEl = $('practice-accuracy');
@@ -79,10 +104,22 @@
     return ITP.answeredIds ? ITP.answeredIds(ITP.store) : [];
   }
 
+  function fillOrigins() {
+    if (!originEl) return;
+    /* 先頭の「すべて」はテンプレートにある。残り（自作問題・回ごとの過去問）を足す。 */
+    originOptions(allQuestions).forEach(function (o) {
+      if (!o.value) return;
+      var opt = el('option', null, o.label);
+      opt.value = o.value;
+      originEl.appendChild(opt);
+    });
+  }
+  function origin() { return originEl ? originEl.value : ''; }
+
   function refreshCategories() {
     var d = domainEl.value, seen = {}, cats = [];
     allQuestions.forEach(function (q) {
-      if ((!d || q.domain === d) && !seen[q.category]) { seen[q.category] = true; cats.push(q.category); }
+      if ((!d || q.domain === d) && matchOrigin(q, origin()) && !seen[q.category]) { seen[q.category] = true; cats.push(q.category); }
     });
     cats.sort();
     var prev = catEl.value;
@@ -100,7 +137,7 @@
   }
 
   function refreshMatch() {
-    var n = selectPractice(allQuestions, { domain: domainEl.value, category: catEl.value }, Math.random).length;
+    var n = selectPractice(allQuestions, { origin: origin(), domain: domainEl.value, category: catEl.value }, Math.random).length;
     matchEl.textContent = n
       ? '該当 ' + n + ' 問（1 回につき最大 ' + SESSION_SIZE + ' 問）'
       : 'この条件に合う問題はありません。';
@@ -109,7 +146,7 @@
 
   function start() {
     session = selectPractice(allQuestions, {
-      domain: domainEl.value, category: catEl.value,
+      origin: origin(), domain: domainEl.value, category: catEl.value,
       unansweredFirst: unansEl.checked, answeredIds: answeredIds()
     }, Math.random).slice(0, SESSION_SIZE);
     if (!session.length) { refreshMatch(); return; }
@@ -160,7 +197,12 @@
     if (missed.length) {
       sumEl.appendChild(el('h3', null, '間違えた問題（要復習に入りました）'));
       var ul = el('ul', 'quiz-missed');
-      missed.forEach(function (q) { ul.appendChild(el('li', null, q.q)); });
+      missed.forEach(function (q) {
+        var li = el('li', null, q.q);
+        var src = ITP.qview.sourceEl(q, false);
+        if (src) li.appendChild(src);
+        ul.appendChild(li);
+      });
       sumEl.appendChild(ul);
     } else {
       sumEl.appendChild(el('p', null, '全問正解です。'));
@@ -180,7 +222,9 @@
   }
 
   domainEl.addEventListener('change', refreshCategories);
+  if (originEl) originEl.addEventListener('change', refreshCategories);
   catEl.addEventListener('change', refreshMatch);
   startEl.addEventListener('click', start);
+  fillOrigins();
   refreshCategories();
 })(typeof window !== 'undefined' ? window : globalThis);

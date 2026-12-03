@@ -31,6 +31,49 @@
     return { ok: true, questions: shuffle(picked, rng) };
   }
 
+  /* 過去問プールから、回 examId の問題を no 昇順（本試験の順）で全問返す。入力は変更しない。該当なしは []。 */
+  function pastExamQuestions(pastPool, examId) {
+    return (pastPool || []).filter(function (q) { return q.exam === examId; })
+      .sort(function (a, b) { return a.no - b.no; });
+  }
+
+  function specTotal(spec) {
+    var s = spec || {}, t = 0;
+    if (typeof s.totalQuestions === 'number') return s.totalQuestions;
+    Object.keys(s.domains || {}).forEach(function (d) { t += s.domains[d]; });
+    return t;
+  }
+
+  /* 開始画面で選べる出題方法 [{value, label}]。
+     'random': 自作問題のプールが spec.domains を満たすとき。'past:<exam>': 過去問が spec の問題数そろっている回（新しい順）。 */
+  function examModes(pool, past, spec) {
+    var modes = [], total = specTotal(spec);
+    if (pickQuestions(pool, spec, function () { return 0; }).ok) {
+      modes.push({ value: 'random', label: 'ランダム（自作問題から、本番と同じ比率で ' + total + ' 問）' });
+    }
+    var by = {}, order = [];
+    (past || []).forEach(function (q) {
+      if (!by[q.exam]) { by[q.exam] = []; order.push(q.exam); }
+      by[q.exam].push(q);
+    });
+    order.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    order.forEach(function (e) {
+      if (total > 0 && by[e].length === total) {
+        modes.push({ value: 'past:' + e, label: '過去問：' + (by[e][0].exam_label || e) + '（問 1〜問 ' + total + ' を、本番と同じ順番で）' });
+      }
+    });
+    return modes;
+  }
+
+  /* 過去問モードの開始画面の注記。本試験の採点対象外の問題数は spec（scored）から作る。作れなければ空文字。 */
+  function pastScoringNote(spec) {
+    var sc = spec && spec.scored;
+    if (!sc || typeof sc.officialQuestions !== 'number' || typeof sc.total !== 'number') return '';
+    var excluded = sc.officialQuestions - sc.total;
+    if (excluded <= 0) return '';
+    return '本試験では ' + sc.officialQuestions + ' 問のうち ' + excluded + ' 問が採点対象外ですが、ここでは全問を採点します。';
+  }
+
   /* 残り時間（ミリ秒）。0 未満にならない。 */
   function remainingMs(deadlineMs, nowMs) {
     return Math.max(0, deadlineMs - nowMs);
@@ -60,7 +103,9 @@
      action: 'none'（保存なし・壊れている）/ 'discard'（未知の問題 ID）/ 'expired'（期限切れ。保存済み回答で提出扱い）/ 'resume'。
      answers は questionIds の長さに揃え、範囲外・整数でない値は null。examId が無い旧形式には新しい ID を付ける。 */
   function restoreExam(saved, allQuestions, nowMs, rng) {
-    var empty = function (action) { return { action: action, questions: [], answers: [], deadlineMs: 0, examId: null }; };
+    var empty = function (action) {
+      return { action: action, questions: [], answers: [], deadlineMs: 0, examId: null, mode: 'random', exam: null };
+    };
     if (!isPlainObject(saved) || !Array.isArray(saved.questionIds) || !saved.questionIds.length ||
         !Array.isArray(saved.answers) || typeof saved.deadlineMs !== 'number' || !isFinite(saved.deadlineMs)) {
       return empty('none');
@@ -79,8 +124,11 @@
       return (typeof a === 'number' && a % 1 === 0 && a >= 0 && a < q.choices.length) ? a : null;
     });
     var examId = typeof saved.examId === 'string' && saved.examId ? saved.examId : newExamId(nowMs, rng);
+    /* mode: 'past'（exam に回の ID）または 'random'。旧形式（mode なし）・不正な値はランダム扱い。 */
+    var past = saved.mode === 'past' && typeof saved.exam === 'string' && saved.exam !== '';
     return { action: remainingMs(saved.deadlineMs, nowMs) === 0 ? 'expired' : 'resume',
-             questions: qs, answers: ans, deadlineMs: saved.deadlineMs, examId: examId };
+             questions: qs, answers: ans, deadlineMs: saved.deadlineMs, examId: examId,
+             mode: past ? 'past' : 'random', exam: past ? saved.exam : null };
   }
 
   /* 未回答（null・欠け）の数。 */
@@ -132,7 +180,8 @@
     return lines;
   }
 
-  var api = { pickQuestions: pickQuestions, remainingMs: remainingMs,
+  var api = { pickQuestions: pickQuestions, pastExamQuestions: pastExamQuestions, examModes: examModes,
+              pastScoringNote: pastScoringNote, remainingMs: remainingMs,
               scoreByDomain: scoreByDomain, totalScore: totalScore,
               provisionalNotice: provisionalNotice, resultGuide: resultGuide,
               newExamId: newExamId, restoreExam: restoreExam, canAnswer: canAnswer,
@@ -161,6 +210,7 @@
   var MARKS = ['ア', 'イ', 'ウ', 'エ'];
   var DOMAIN_LABELS = { strategy: 'ストラテジ系', management: 'マネジメント系', technology: 'テクノロジ系' };
   var allQuestions = data.questions || [];
+  var pastQuestions = data.past || [];
   var spec = data.spec || {};
   var termNames = {};
   (data.terms || []).forEach(function (t) { termNames[t.id] = t.name; });
@@ -189,10 +239,14 @@
   /* examId: このタブの試験の ID。ended: 他タブで提出・破棄されたため、このタブでは続けられない。 */
   var questions = [], answers = [], deadlineMs = 0, idx = 0, submitted = false, timer = null;
   var examId = null, ended = false;
+  var mode = 'random', examOf = null;  /* 出題方法（'random' / 'past'）と、過去問モードの回の ID */
+  var srcOpts = { figEl: $('mock-figure') };
 
   function writeSaved() {
-    store.set(KEY, { examId: examId, questionIds: questions.map(function (q) { return q.id; }),
-                     answers: answers.slice(), deadlineMs: deadlineMs });
+    var rec = { examId: examId, questionIds: questions.map(function (q) { return q.id; }),
+                answers: answers.slice(), deadlineMs: deadlineMs, mode: mode };
+    if (mode === 'past') rec.exam = examOf;
+    store.set(KEY, rec);
   }
   /* 保存済みの試験がこのタブの試験のままか。違えば終了済みにして false。 */
   function stillActive() {
@@ -258,6 +312,7 @@
   /* restoreExam の結果をこのタブの試験として引き継ぐ（旧形式に付けた新しい ID も保存する）。 */
   function adopt(r) {
     questions = r.questions; answers = r.answers; deadlineMs = r.deadlineMs; examId = r.examId;
+    mode = r.mode; examOf = r.exam;
     submitted = false; ended = false;
     writeSaved();
   }
@@ -276,14 +331,55 @@
     $('mock-stem').focus();
   }
 
-  function startNew() {
-    var r = pickQuestions(allQuestions, spec, Math.random);
-    if (!r.ok) {
-      $('mock-start-error').textContent = '問題数が足りないため開始できません。';
-      return;
+  /* 開始画面の出題方法の選択（過去問が無いページには選択がなく、常にランダム）。 */
+  var modeEl = $('mock-mode');
+  function selectedMode() { return modeEl && modeEl.value ? modeEl.value : 'random'; }
+  function renderModeInfo() {
+    var descEl = $('mock-mode-desc'), noteEl = $('mock-mode-note');
+    var past = selectedMode().indexOf('past:') === 0;
+    if (descEl) {
+      descEl.textContent = past
+        ? 'その回の問題を、問 1 から順に全問出題します。'
+        : '分野の割合に合わせて問題がランダムに選ばれます。';
     }
-    questions = r.questions;
-    answers = r.questions.map(function () { return null; });
+    if (noteEl) {
+      var note = past ? pastScoringNote(spec) : '';
+      noteEl.textContent = note;
+      noteEl.hidden = !note;
+    }
+  }
+  if (modeEl) {
+    examModes(allQuestions, pastQuestions, spec).forEach(function (m) {
+      var o = el('option', null, m.label);
+      o.value = m.value;
+      modeEl.appendChild(o);
+    });
+    modeEl.addEventListener('change', renderModeInfo);
+    renderModeInfo();
+  }
+
+  function startNew() {
+    var sel = selectedMode();
+    var picked, newMode = 'random', newExam = null;
+    if (sel.indexOf('past:') === 0) {
+      newMode = 'past';
+      newExam = sel.slice(5);
+      picked = pastExamQuestions(pastQuestions, newExam);
+      if (!picked.length) {
+        $('mock-start-error').textContent = '問題を読み込めないため開始できません。';
+        return;
+      }
+    } else {
+      var r = pickQuestions(allQuestions, spec, Math.random);
+      if (!r.ok) {
+        $('mock-start-error').textContent = '問題数が足りないため開始できません。';
+        return;
+      }
+      picked = r.questions;
+    }
+    mode = newMode; examOf = newExam;
+    questions = picked;
+    answers = picked.map(function () { return null; });
     deadlineMs = Date.now() + spec.minutes * 60 * 1000;
     examId = newExamId(Date.now(), Math.random);
     writeSaved();
@@ -292,7 +388,7 @@
 
   /* 保存済みの試験を読む（判定は純関数 restoreExam）。 */
   function restore() {
-    return restoreExam(store.get(KEY, null), allQuestions, Date.now());
+    return restoreExam(store.get(KEY, null), allQuestions.concat(pastQuestions), Date.now());
   }
 
   /* ---- 解答画面 ---- */
@@ -329,6 +425,7 @@
     $('mock-progress').textContent = '第 ' + (idx + 1) + ' 問 / ' + questions.length + ' 問';
     $('mock-stem').textContent = q.q;
     ITP.qview.renderFigure($('mock-figure'), q);
+    ITP.qview.renderSource(srcOpts, q);
     var ul = $('mock-choices');
     ul.textContent = '';
     q.choices.forEach(function (c, i) {
@@ -429,6 +526,8 @@
         var q = questions[i];
         var item = el('div', 'mock-review');
         item.appendChild(el('p', 'mock-review-q', '第 ' + (i + 1) + ' 問　' + q.q));
+        var src = ITP.qview.sourceEl(q, true);
+        if (src) item.appendChild(src);
         if (q.figure) {
           var fig = item.appendChild(el('div', 'practice-figure'));
           ITP.qview.renderFigure(fig, q);

@@ -187,6 +187,20 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .quiz-prompt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .practice-figure { margin: 0 0 16px; color: var(--text); overflow-x: auto; }
 .practice-figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.source-box { margin: 0 0 12px; }
+.source-note { margin: 0 0 8px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+.source-box .source-note { margin: 0; }
+.quiz-missed .source-note { margin: 0; }
+.source-note a { margin-left: 4px; }
+
+/* 出題資料 */
+.reference-section { margin: 0 0 28px; }
+.reference-section h2 { font-size: 1.1rem; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--border); }
+.reference table { border-collapse: collapse; min-width: 240px; margin: 8px 0; }
+.reference th, .reference td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; vertical-align: top; }
+.reference th { background: var(--surface); }
+.reference code { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.reference .table-wrap { margin: 0; }
 
 /* 模擬試験 */
 .mock-time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }

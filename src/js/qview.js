@@ -2,6 +2,17 @@
 (function (root) {
   'use strict';
   var ITP = root.ITP = root.ITP || {};
+
+  var REFERENCE_URL = 'reference.html';
+
+  /* 過去問の出典行の文字列。出典が無い問題（自作問題）は空文字。改変の注記があれば括弧で添える。 */
+  function sourceText(q) {
+    if (!q || typeof q.source !== 'string' || !q.source) return '';
+    return q.source + (typeof q.source_note === 'string' && q.source_note ? '（' + q.source_note + '）' : '');
+  }
+
+  ITP.sourceText = sourceText;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { sourceText: sourceText, REFERENCE_URL: REFERENCE_URL };
   if (typeof document === 'undefined') return;
 
   var MARKS = ['ア', 'イ', 'ウ', 'エ'];
@@ -27,6 +38,37 @@
       figEl.removeAttribute('aria-label');
       figEl.hidden = true;
     }
+  }
+
+  /* 過去問の出典行（出典・改変の注記と、出題資料へのリンク）。過去問でなければ null。textContent で出力する。 */
+  function sourceEl(q, withLink) {
+    var t = sourceText(q);
+    if (!t) return null;
+    var p = el('p', 'source-note', t);
+    if (withLink && q.needs_reference) {
+      p.appendChild(document.createTextNode(' '));
+      var a = el('a', null, '出題資料（擬似言語・表計算ソフトの説明）を開く');
+      a.href = REFERENCE_URL;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      p.appendChild(a);
+    }
+    return p;
+  }
+
+  /* 問題文と図の間に出典行を出す（要素は初回に作って使い回す。過去問でなければ隠す）。 */
+  function renderSource(opts, q) {
+    var host = opts.figEl.parentNode;
+    var srcEl = opts.srcEl;
+    if (!srcEl) {
+      if (!host) return;
+      srcEl = opts.srcEl = el('div', 'source-box');
+      host.insertBefore(srcEl, opts.figEl);
+    }
+    srcEl.textContent = '';
+    var p = sourceEl(q, true);
+    if (p) srcEl.appendChild(p);
+    srcEl.hidden = !p;
   }
 
   /* opts: stemEl, figEl, choicesEl, fbEl, termNames({id: name}),
@@ -75,6 +117,8 @@
         fbEl.appendChild(el('h3', null, '選んだ ' + MARKS[i] + ' について'));
         fbEl.appendChild(el('p', null, q.wrong_notes[i]));
       }
+      var src = sourceEl(q, false);
+      if (src) fbEl.appendChild(src);
       var links = termLinks(q);
       if (links) fbEl.appendChild(links);
       var next = el('button', 'quiz-next', opts.nextLabel(q));
@@ -91,6 +135,7 @@
       locked = false;
       opts.stemEl.textContent = q.q;
       renderFigure(opts.figEl, q);
+      renderSource(opts, q);
       opts.choicesEl.textContent = '';
       opts.fbEl.hidden = true;
       opts.fbEl.textContent = '';
@@ -107,5 +152,6 @@
     return { show: show };
   }
 
-  ITP.qview = { create: create, el: el, MARKS: MARKS, renderFigure: renderFigure };
+  ITP.qview = { create: create, el: el, MARKS: MARKS, renderFigure: renderFigure, renderSource: renderSource,
+                sourceEl: sourceEl, sourceText: sourceText };
 })(typeof window !== 'undefined' ? window : globalThis);
