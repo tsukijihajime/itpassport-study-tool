@@ -46,6 +46,8 @@ def make_root(tmp, past=None, ref=None, spec=None):
     root = Path(tmp)
     shutil.copytree(REPO / "data", root / "data")
     shutil.copytree(REPO / "src", root / "src")
+    # リポジトリ本体の data/past（実データ）は持ち込まず、見本だけで検査する
+    shutil.rmtree(root / "data" / "past", ignore_errors=True)
     if past is not None:
         write_json(root / "data" / "past" / f"{EXAM}.json", past)
     if ref is not None:

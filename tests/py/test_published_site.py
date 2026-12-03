@@ -36,6 +36,17 @@ def seed_questions():
     return out
 
 
+def past_questions():
+    """data/past/*.json（出題資料 *-reference.json を除く）の過去問。"""
+    out = []
+    past = REPO / "data" / "past"
+    if past.is_dir():
+        for p in sorted(past.glob("*.json")):
+            if not p.name.endswith("-reference.json"):
+                out.extend(json.loads(p.read_text(encoding="utf-8")))
+    return out
+
+
 def draft_questions():
     """下書き扱いの問題（review_status が reviewed でないもの）。"""
     return [q for q in seed_questions() if q.get("review_status") != "reviewed"]
@@ -322,7 +333,8 @@ def make_all_draft(root):
     """一時コピー内の用語・問題を draft にし、入門の各章に draft マーカーを付ける。
     リポジトリ本体の review 状態に関係なく「draft は公開ビルドに漏れない」を検査するための入力。"""
     root = Path(root)
-    targets = [root / "data" / "terms.json"] + sorted((root / "data" / "questions").glob("*.json"))
+    past_files = [p for p in sorted((root / "data" / "past").glob("*.json")) if not p.name.endswith("-reference.json")]         if (root / "data" / "past").is_dir() else []
+    targets = [root / "data" / "terms.json"] + sorted((root / "data" / "questions").glob("*.json")) + past_files
     for path in targets:
         text = path.read_text(encoding="utf-8").replace('"review_status": "reviewed"', '"review_status": "draft"')
         path.write_text(text, encoding="utf-8", newline="\n")
@@ -363,7 +375,7 @@ class AllDraftLeakTest(unittest.TestCase):
     def test_どのページにもdraftの問題と用語が出ない(self):
         self.assertTrue(seed_questions() and all_terms())
         for name, text in self.pages.items():
-            for q in seed_questions():
+            for q in seed_questions() + past_questions():
                 self.assertEqual(question_hits(text, q), set(), f"{name} {q['id']}")
             for t in all_terms():
                 self.assertEqual(term_hits(text, t), set(), f"{name} {t['id']}")
